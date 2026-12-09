@@ -143,6 +143,8 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
   private realtimeChannel: any = null;
   private ordersPollingInterval: any = null;
   private ridersPollingInterval: any = null;
+  private ridersRealtimeDebounce: any = null;
+  private onTabVisibleRefresh: (() => void) | null = null;
 
   readonly Math = Math;
 
@@ -1221,6 +1223,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
           this.requestScreenWakeLock();
           this.initOrResumeAudio();
           this.checkForNewAppVersion();
+          this.onTabVisibleRefresh?.();
         }
       });
     }
@@ -2252,6 +2255,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
         this.loadWhatsAppConversations();
         if (!this.whatsappPollingInterval) {
           this.whatsappPollingInterval = setInterval(() => {
+            if (typeof document !== 'undefined' && document.hidden) return;
             if (this.activeTab() === 'whatsapp') {
               this.loadWhatsAppConversations(true);
               const sel = this.selectedWhatsAppConversation();
@@ -2259,7 +2263,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
                 this.loadWhatsAppMessages(sel.id, true);
               }
             }
-          }, 5000);
+          }, 15000);
         }
       } else {
         if (this.whatsappPollingInterval) {
@@ -2708,21 +2712,33 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
 
     // Polling de respaldo para órdenes y ubicación en vivo de motorizados (Supabase Realtime notifica al instante)
     this.ordersPollingInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       reloadOrders();
-    }, 5000);
+    }, 60000);
 
-    // Carga inicial, Realtime y polling de respaldo cada 4 segundos para telemetría GPS de motorizados
+    // Carga inicial, Realtime (con debounce) y polling de respaldo cada 30s para telemetría GPS de motorizados
     this.refreshRidersLocation();
     try {
       this.supabase.subscribeToRiders(() => {
-        this.refreshRidersLocation();
+        if (this.ridersRealtimeDebounce) return;
+        this.ridersRealtimeDebounce = setTimeout(() => {
+          this.ridersRealtimeDebounce = null;
+          if (typeof document === 'undefined' || !document.hidden) {
+            this.refreshRidersLocation();
+          }
+        }, 6000);
       });
     } catch (e) {
       console.warn('[MerchantAdmin] Realtime subscribeToRiders caught error:', e);
     }
     this.ridersPollingInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       this.refreshRidersLocation();
-    }, 4000);
+    }, 30000);
+    this.onTabVisibleRefresh = () => {
+      reloadOrders();
+      this.refreshRidersLocation();
+    };
 
     // Preload live exchange rate from DolarApi
     this.currency.fetchDolarApiRate('oficial').then(data => {
@@ -2757,6 +2773,11 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
     if (this.ridersPollingInterval) {
       clearInterval(this.ridersPollingInterval);
     }
+    if (this.ridersRealtimeDebounce) {
+      clearTimeout(this.ridersRealtimeDebounce);
+      this.ridersRealtimeDebounce = null;
+    }
+    this.onTabVisibleRefresh = null;
     if (this.gpsInterval) {
       clearInterval(this.gpsInterval);
     }

@@ -5,6 +5,7 @@ import { PlansService } from '../plans/plans.service.js';
 import { TenantsService } from '../tenants/tenants.service.js';
 import { LoginBruteForceService } from '../common/security/login-brute-force.service.js';
 import { AntiBotService } from '../common/security/anti-bot.service.js';
+import { MemoryTtlCache } from '../common/cache/memory-cache.js';
 
 import { randomUUID, randomBytes } from 'crypto';
 
@@ -26,6 +27,7 @@ export interface CreateRiderDto {
 @Injectable()
 export class RidersService implements OnModuleInit {
   private localRiders = new Map<string, any>();
+  private readonly ridersCache = new MemoryTtlCache(300);
   private storageFilePath = path.resolve(process.cwd(), 'data', 'riders_storage.json');
 
   constructor(
@@ -546,6 +548,7 @@ export class RidersService implements OnModuleInit {
       throw new InternalServerErrorException('No se pudo crear el registro del motorizado en Supabase.');
     }
 
+    this.ridersCache.invalidatePrefix('all:');
     return {
       ...finalRiderRecord,
       branchId: finalRiderRecord.branch_id
@@ -553,103 +556,105 @@ export class RidersService implements OnModuleInit {
   }
 
   async findAll(tenantId?: string, branchId?: string) {
-    const isUuid = (val?: string) => Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
-    let resolvedTenantId = tenantId && isUuid(tenantId) ? tenantId : undefined;
-    if (tenantId && !resolvedTenantId) {
-      try {
-        const { data: t } = await this.supabase
-          .getClient()
-          .from('tenants')
-          .select('id')
-          .or(`slug.eq.${tenantId},name.ilike.%${tenantId}%`)
-          .maybeSingle();
-        if (t?.id && isUuid(t.id)) resolvedTenantId = t.id;
-      } catch (_) {}
-    }
+    return this.ridersCache.getOrSet(`all:${tenantId || ''}:${branchId || ''}`, 8_000, async () => {
+      const isUuid = (val?: string) => Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+      let resolvedTenantId = tenantId && isUuid(tenantId) ? tenantId : undefined;
+      if (tenantId && !resolvedTenantId) {
+        try {
+          const { data: t } = await this.supabase
+            .getClient()
+            .from('tenants')
+            .select('id')
+            .or(`slug.eq.${tenantId},name.ilike.%${tenantId}%`)
+            .maybeSingle();
+          if (t?.id && isUuid(t.id)) resolvedTenantId = t.id;
+        } catch (_) {}
+      }
 
-    let query = this.supabase
-      .getClient()
-      .from('riders')
-      .select('*, profiles(full_name, phone, avatar_url, branch_id)')
-      .order('created_at', { ascending: false });
+      let query = this.supabase
+        .getClient()
+        .from('riders')
+        .select('*, profiles(full_name, phone, avatar_url, branch_id)')
+        .order('created_at', { ascending: false });
 
-    if (resolvedTenantId) {
-      query = query.eq('tenant_id', resolvedTenantId);
-    }
-    if (branchId && branchId !== 'all' && isUuid(branchId)) {
-      try {
-        const { data: branch } = await this.supabase
-          .getClient()
-          .from('branches')
-          .select('is_main, name')
-          .eq('id', branchId)
-          .maybeSingle();
-        const isMain = branch?.is_main || branch?.name?.toLowerCase().includes('principal');
-        if (isMain) {
-          query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
-        } else {
+      if (resolvedTenantId) {
+        query = query.eq('tenant_id', resolvedTenantId);
+      }
+      if (branchId && branchId !== 'all' && isUuid(branchId)) {
+        try {
+          const { data: branch } = await this.supabase
+            .getClient()
+            .from('branches')
+            .select('is_main, name')
+            .eq('id', branchId)
+            .maybeSingle();
+          const isMain = branch?.is_main || branch?.name?.toLowerCase().includes('principal');
+          if (isMain) {
+            query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
+          } else {
+            query = query.eq('branch_id', branchId);
+          }
+        } catch (_) {
           query = query.eq('branch_id', branchId);
         }
-      } catch (_) {
-        query = query.eq('branch_id', branchId);
       }
-    }
 
-    const { data, error } = await query;
-    let dbRiders = data || [];
+      const { data, error } = await query;
+      let dbRiders = data || [];
 
-    if (error) {
-      // Fallback si profiles no está relacionado
-      let fallbackQuery = this.supabase.getClient().from('riders').select('*').order('created_at', { ascending: false });
-      if (resolvedTenantId) fallbackQuery = fallbackQuery.eq('tenant_id', resolvedTenantId);
-      if (branchId && branchId !== 'all' && isUuid(branchId)) fallbackQuery = fallbackQuery.eq('branch_id', branchId);
-      const fallbackResult = await fallbackQuery;
-      dbRiders = fallbackResult.data || [];
-    }
+      if (error) {
+        // Fallback si profiles no está relacionado
+        let fallbackQuery = this.supabase.getClient().from('riders').select('*').order('created_at', { ascending: false });
+        if (resolvedTenantId) fallbackQuery = fallbackQuery.eq('tenant_id', resolvedTenantId);
+        if (branchId && branchId !== 'all' && isUuid(branchId)) fallbackQuery = fallbackQuery.eq('branch_id', branchId);
+        const fallbackResult = await fallbackQuery;
+        dbRiders = fallbackResult.data || [];
+      }
 
-    const seenIds = new Set<string>();
-    const mapped = dbRiders.map(r => {
-      seenIds.add(r.id);
-      const defaultName = r.vehicle_plate ? `Repartidor (${r.vehicle_plate})` : 'Repartidor';
-      const defaultPhone = '+584140000000';
-      const rBranchId = (r as any).branch_id || (r as any).profiles?.branch_id || undefined;
+      const seenIds = new Set<string>();
+      const mapped = dbRiders.map(r => {
+        seenIds.add(r.id);
+        const defaultName = r.vehicle_plate ? `Repartidor (${r.vehicle_plate})` : 'Repartidor';
+        const defaultPhone = '+584140000000';
+        const rBranchId = (r as any).branch_id || (r as any).profiles?.branch_id || undefined;
 
-      return {
-        ...r,
-        branch_id: rBranchId,
-        branchId: rBranchId,
-        name: (r as any).name || (r as any).profiles?.full_name || defaultName,
-        email: (r as any).email || '',
-        phone: (r as any).phone || (r as any).profiles?.phone || defaultPhone,
-        national_id: (r as any).national_id || '',
-        vehicle_model: (r as any).vehicle_model || '',
-        avatar_url: (r as any).avatar_url || (r as any).profiles?.avatar_url || '',
-        payment_accounts: (r as any).payment_accounts || [],
-        wallet_balance: (r as any).wallet_balance !== undefined ? (r as any).wallet_balance : 0.00
-      };
+        return {
+          ...r,
+          branch_id: rBranchId,
+          branchId: rBranchId,
+          name: (r as any).name || (r as any).profiles?.full_name || defaultName,
+          email: (r as any).email || '',
+          phone: (r as any).phone || (r as any).profiles?.phone || defaultPhone,
+          national_id: (r as any).national_id || '',
+          vehicle_model: (r as any).vehicle_model || '',
+          avatar_url: (r as any).avatar_url || (r as any).profiles?.avatar_url || '',
+          payment_accounts: (r as any).payment_accounts || [],
+          wallet_balance: (r as any).wallet_balance !== undefined ? (r as any).wallet_balance : 0.00
+        };
+      });
+
+      // Filtrado estricto por sucursal en el retorno consolidado
+      if (branchId && branchId !== 'all') {
+        try {
+          const { data: branch } = await this.supabase
+            .getClient()
+            .from('branches')
+            .select('is_main, name')
+            .eq('id', branchId)
+            .maybeSingle();
+          const isMain = branch?.is_main || branch?.name?.toLowerCase().includes('principal');
+          return mapped.filter(r => {
+            if (r.branch_id === branchId || r.branchId === branchId) return true;
+            if (isMain && (!r.branch_id && !r.branchId)) return true;
+            return false;
+          });
+        } catch (_) {
+          return mapped.filter(r => r.branch_id === branchId || r.branchId === branchId);
+        }
+      }
+
+      return mapped;
     });
-
-    // Filtrado estricto por sucursal en el retorno consolidado
-    if (branchId && branchId !== 'all') {
-      try {
-        const { data: branch } = await this.supabase
-          .getClient()
-          .from('branches')
-          .select('is_main, name')
-          .eq('id', branchId)
-          .maybeSingle();
-        const isMain = branch?.is_main || branch?.name?.toLowerCase().includes('principal');
-        return mapped.filter(r => {
-          if (r.branch_id === branchId || r.branchId === branchId) return true;
-          if (isMain && (!r.branch_id && !r.branchId)) return true;
-          return false;
-        });
-      } catch (_) {
-        return mapped.filter(r => r.branch_id === branchId || r.branchId === branchId);
-      }
-    }
-
-    return mapped;
   }
 
   async delete(id: string, branchId?: string) {
@@ -667,6 +672,7 @@ export class RidersService implements OnModuleInit {
       console.warn('[RidersService] Error eliminando rider de Supabase:', e.message);
     }
 
+    this.ridersCache.invalidatePrefix('all:');
     return { success: true, message: `Motorizado '${id}' eliminado correctamente` };
   }
 
@@ -790,6 +796,10 @@ export class RidersService implements OnModuleInit {
         .select()
         .single();
 
+      if (telemetry.order_id) {
+        this.ridersCache.invalidatePrefix(`telemetry:${telemetry.order_id}`);
+      }
+
       if (!error && data) {
         return data;
       }
@@ -808,18 +818,20 @@ export class RidersService implements OnModuleInit {
   }
 
   async getOrderTelemetry(orderId: string) {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('rider_telemetry')
-      .select('*')
-      .eq('order_id', orderId)
-      .order('recorded_at', { ascending: false })
-      .limit(50);
+    return this.ridersCache.getOrSet(`telemetry:${orderId}`, 3_000, async () => {
+      const { data, error } = await this.supabase
+        .getClient()
+        .from('rider_telemetry')
+        .select('*')
+        .eq('order_id', orderId)
+        .order('recorded_at', { ascending: false })
+        .limit(10);
 
-    if (error) {
-      throw new InternalServerErrorException(`Error fetching telemetry: ${error.message}`);
-    }
-    return data;
+      if (error) {
+        throw new InternalServerErrorException(`Error fetching telemetry: ${error.message}`);
+      }
+      return data;
+    });
   }
 
   async updateProfile(id: string, updates: any) {
@@ -897,6 +909,7 @@ export class RidersService implements OnModuleInit {
         console.warn('[RidersService] Excepción de conexión con Supabase:', sbErr);
       }
 
+      this.ridersCache.invalidatePrefix('all:');
       return rider;
     }
     throw new NotFoundException(`Rider '${id}' no encontrado`);
@@ -937,6 +950,7 @@ export class RidersService implements OnModuleInit {
       this.saveToDisk();
     }
 
+    this.ridersCache.invalidatePrefix('all:');
     return {
       success: true,
       isCertified,
@@ -1077,6 +1091,7 @@ export class RidersService implements OnModuleInit {
     }
 
     this.antiBot?.recordSuccessfulRegistration(clientIp);
+    this.ridersCache.invalidatePrefix('all:');
 
     return {
       success: true,
@@ -1188,6 +1203,7 @@ export class RidersService implements OnModuleInit {
       } catch (_) {}
     }
 
+    this.ridersCache.invalidatePrefix('all:');
     return {
       success: true,
       riderId,

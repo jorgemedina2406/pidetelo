@@ -4,9 +4,12 @@ import { SupabaseService } from '../supabase/supabase.service.js';
 import { PlansService } from '../plans/plans.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { BranchesService } from '../branches/branches.service.js';
+import { MemoryTtlCache } from '../common/cache/memory-cache.js';
 
 @Injectable()
 export class OrdersService {
+  private readonly ordersCache = new MemoryTtlCache(300);
+
   constructor(
     private supabase: SupabaseService,
     private plansService: PlansService,
@@ -355,77 +358,85 @@ export class OrdersService {
     }
 
     // 3. Return order with items
+    this.ordersCache.clear();
     return this.findById(newOrder.id);
   }
 
   async findByTenant(tenantId: string, status?: string, branchId?: string) {
-    const isUuid = (val?: string) => Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
+    const cacheKey = `tenant:${tenantId}:${status || ''}:${branchId || ''}`;
+    return this.ordersCache.getOrSet(cacheKey, 6_000, async () => {
+      const isUuid = (val?: string) => Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
 
-    let resolvedTenantId = tenantId;
-    if (!isUuid(resolvedTenantId)) {
-      const { data: t } = await this.supabase.getClient().from('tenants').select('id').or(`slug.eq.${resolvedTenantId},name.ilike.%${resolvedTenantId}%`).maybeSingle();
-      if (t?.id && isUuid(t.id)) {
-        resolvedTenantId = t.id;
-      } else {
-        const { data: firstTenant } = await this.supabase.getClient().from('tenants').select('id').eq('is_active', true).limit(1).maybeSingle();
-        if (firstTenant?.id) {
-          resolvedTenantId = firstTenant.id;
+      let resolvedTenantId = tenantId;
+      if (!isUuid(resolvedTenantId)) {
+        const { data: t } = await this.supabase.getClient().from('tenants').select('id').or(`slug.eq.${resolvedTenantId},name.ilike.%${resolvedTenantId}%`).maybeSingle();
+        if (t?.id && isUuid(t.id)) {
+          resolvedTenantId = t.id;
+        } else {
+          const { data: firstTenant } = await this.supabase.getClient().from('tenants').select('id').eq('is_active', true).limit(1).maybeSingle();
+          if (firstTenant?.id) {
+            resolvedTenantId = firstTenant.id;
+          }
         }
       }
-    }
 
-    let query = this.supabase
-      .getClient()
-      .from('orders')
-      .select('*, order_items(*), riders(id, name, phone, vehicle_plate, vehicle_type, status, current_lat, current_lng), branches(id, name, slug, phone, address, latitude, longitude)')
-      .eq('tenant_id', resolvedTenantId)
-      .order('created_at', { ascending: false });
+      let query = this.supabase
+        .getClient()
+        .from('orders')
+        .select('*, order_items(*), riders(id, name, phone, vehicle_plate, vehicle_type, status, current_lat, current_lng), branches(id, name, slug, phone, address, latitude, longitude)')
+        .eq('tenant_id', resolvedTenantId)
+        .order('created_at', { ascending: false })
+        .limit(150);
 
-    if (status) {
-      query = query.eq('status', status);
-    }
+      if (status) {
+        query = query.eq('status', status);
+      }
 
-    if (branchId && branchId !== 'all') {
-      try {
-        const { data: branch } = await this.supabase
-          .getClient()
-          .from('branches')
-          .select('is_main, name')
-          .eq('id', branchId)
-          .maybeSingle();
+      if (branchId && branchId !== 'all') {
+        try {
+          const { data: branch } = await this.supabase
+            .getClient()
+            .from('branches')
+            .select('is_main, name')
+            .eq('id', branchId)
+            .maybeSingle();
 
-        const isMain = branch?.is_main || branch?.name?.toLowerCase().includes('principal');
-        if (isMain) {
-          query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
-        } else {
+          const isMain = branch?.is_main || branch?.name?.toLowerCase().includes('principal');
+          if (isMain) {
+            query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
+          } else {
+            query = query.eq('branch_id', branchId);
+          }
+        } catch (_) {
           query = query.eq('branch_id', branchId);
         }
-      } catch (_) {
-        query = query.eq('branch_id', branchId);
       }
-    }
 
-    const { data, error } = await query;
-    if (error) {
-      throw new InternalServerErrorException(`Error fetching orders: ${error.message}`);
-    }
-    const enriched = (data || []).map((order: any) => this.enrichOrderCurrency(order));
-    return this.attachProductImages(enriched);
+      const { data, error } = await query;
+      if (error) {
+        throw new InternalServerErrorException(`Error fetching orders: ${error.message}`);
+      }
+      const enriched = (data || []).map((order: any) => this.enrichOrderCurrency(order));
+      return this.attachProductImages(enriched);
+    });
   }
 
   async findByDriver(driverId: string) {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('orders')
-      .select('*, order_items(*), tenants(id, name, slug, phone, address, latitude, longitude, accent_color, logo_url), branches(id, name, slug, phone, address, latitude, longitude)')
-      .eq('driver_id', driverId)
-      .order('created_at', { ascending: false });
+    return this.ordersCache.getOrSet(`driver:${driverId}`, 4_000, async () => {
+      const { data, error } = await this.supabase
+        .getClient()
+        .from('orders')
+        .select('*, order_items(*), tenants(id, name, slug, phone, address, latitude, longitude, accent_color, logo_url), branches(id, name, slug, phone, address, latitude, longitude)')
+        .eq('driver_id', driverId)
+        .order('created_at', { ascending: false })
+        .limit(60);
 
-    if (error) {
-      throw new InternalServerErrorException(`Error fetching driver orders: ${error.message}`);
-    }
-    const enriched = (data || []).map((order: any) => this.enrichOrderCurrency(order));
-    return this.attachProductImages(enriched);
+      if (error) {
+        throw new InternalServerErrorException(`Error fetching driver orders: ${error.message}`);
+      }
+      const enriched = (data || []).map((order: any) => this.enrichOrderCurrency(order));
+      return this.attachProductImages(enriched);
+    });
   }
 
   async findById(id: string) {
@@ -621,6 +632,7 @@ export class OrdersService {
       }
     }
 
+    this.ordersCache.clear();
     return data;
   }
 
@@ -699,6 +711,7 @@ export class OrdersService {
         try {
           this.notificationsService.notifyRiderAssigned(resObj, riderId);
         } catch (_) {}
+        this.ordersCache.clear();
         return resObj;
       }
       throw new InternalServerErrorException(`Error assigning rider: ${error.message}`);
@@ -708,6 +721,7 @@ export class OrdersService {
       this.notificationsService.notifyRiderAssigned(data, riderId);
     } catch (_) {}
 
+    this.ordersCache.clear();
     return data;
   }
 
@@ -992,6 +1006,7 @@ export class OrdersService {
       throw new InternalServerErrorException(`Error actualizando totales del pedido: ${updErr.message}`);
     }
 
+    this.ordersCache.clear();
     return this.findById(order.id);
   }
 
@@ -1027,6 +1042,7 @@ export class OrdersService {
       await client.from('products').update({ is_available: false }).eq('id', payload.productId);
     }
 
+    this.ordersCache.clear();
     return this.findById(order.id);
   }
   async notifyStockIssue(orderId: string, payload: { productName: string; customMessage?: string }) {
@@ -1153,6 +1169,7 @@ export class OrdersService {
       } catch (_) {}
     }
 
+    this.ordersCache.clear();
     return data;
   }
 
@@ -1253,6 +1270,7 @@ export class OrdersService {
       } catch (_) {}
     }
 
+    this.ordersCache.clear();
     return this.findById(order.id);
   }
 }

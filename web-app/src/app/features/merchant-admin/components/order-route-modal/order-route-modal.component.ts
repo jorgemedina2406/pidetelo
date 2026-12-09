@@ -252,6 +252,7 @@ export class OrderRouteModalComponent implements OnChanges, OnDestroy {
       });
 
       this.telemetryPollTimer = setInterval(() => {
+        if (typeof document !== 'undefined' && document.hidden) return;
         this.api.getOrderTelemetry(order.id).subscribe(list => {
           if (list && list.length > 0) {
             const latest = list[0];
@@ -262,7 +263,7 @@ export class OrderRouteModalComponent implements OnChanges, OnDestroy {
             }
           }
         });
-      }, 4000);
+      }, 15000);
     }
 
     const routeStart: [number, number] = isInTransit ? [riderLat, riderLng] : [originLat, originLng];

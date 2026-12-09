@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, InternalServerErrorException, BadRequestException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service.js';
+import { MemoryTtlCache } from '../common/cache/memory-cache.js';
 import * as path from 'path';
 import * as fs from 'fs';
 import * as crypto from 'crypto';
@@ -28,6 +29,7 @@ export const DEFAULT_RIDER_PAYOUT_POLICY: RiderPayoutPolicy = {
 export class TenantsService {
   private metadataFilePath = path.join(process.cwd(), 'data', 'tenants_metadata.json');
   private reviewsStoragePath = path.join(process.cwd(), 'data', 'tenant_reviews.json');
+  private readonly tenantsCache = new MemoryTtlCache(300);
 
   private loadLocalReviews(): Record<string, any[]> {
     try {
@@ -629,48 +631,54 @@ export class TenantsService {
   }
 
   async findAll(includeInactive = false) {
-    let query = this.supabase.getClient().from('tenants').select('*, branches(*, branch_payment_credentials(*))').order('name');
-    if (!includeInactive) {
-      query = query.eq('is_active', true);
-    }
-    const { data, error } = await query;
+    return this.tenantsCache.getOrSet(`all:${includeInactive}`, 45_000, async () => {
+      let query = this.supabase.getClient().from('tenants').select('*, branches(*, branch_payment_credentials(*))').order('name');
+      if (!includeInactive) {
+        query = query.eq('is_active', true);
+      }
+      const { data, error } = await query;
 
-    if (error) {
-      throw new InternalServerErrorException(`Error fetching tenants: ${error.message}`);
-    }
-    const tenants = (data || []).map(t => this.mergeTenantWithMetadata(t));
-    if (!includeInactive) {
-      return tenants.filter(t => t.has_valid_payment_methods === true);
-    }
-    return tenants;
+      if (error) {
+        throw new InternalServerErrorException(`Error fetching tenants: ${error.message}`);
+      }
+      const tenants = (data || []).map(t => this.mergeTenantWithMetadata(t));
+      if (!includeInactive) {
+        return tenants.filter(t => t.has_valid_payment_methods === true);
+      }
+      return tenants;
+    });
   }
 
   async findBySlug(slug: string) {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('tenants')
-      .select('*, branches(*, branch_payment_credentials(*))')
-      .eq('slug', slug)
-      .single();
+    return this.tenantsCache.getOrSet(`slug:${slug}`, 30_000, async () => {
+      const { data, error } = await this.supabase
+        .getClient()
+        .from('tenants')
+        .select('*, branches(*, branch_payment_credentials(*))')
+        .eq('slug', slug)
+        .single();
 
-    if (error || !data) {
-      throw new NotFoundException(`Tenant con slug '${slug}' no encontrado`);
-    }
-    return this.mergeTenantWithMetadata(data);
+      if (error || !data) {
+        throw new NotFoundException(`Tenant con slug '${slug}' no encontrado`);
+      }
+      return this.mergeTenantWithMetadata(data);
+    });
   }
 
   async findById(id: string) {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('tenants')
-      .select('*, branches(*, branch_payment_credentials(*))')
-      .eq('id', id)
-      .single();
+    return this.tenantsCache.getOrSet(`id:${id}`, 30_000, async () => {
+      const { data, error } = await this.supabase
+        .getClient()
+        .from('tenants')
+        .select('*, branches(*, branch_payment_credentials(*))')
+        .eq('id', id)
+        .single();
 
-    if (error || !data) {
-      throw new NotFoundException(`Tenant con id '${id}' no encontrado`);
-    }
-    return this.mergeTenantWithMetadata(data);
+      if (error || !data) {
+        throw new NotFoundException(`Tenant con id '${id}' no encontrado`);
+      }
+      return this.mergeTenantWithMetadata(data);
+    });
   }
 
   private async uploadBase64IfPresent(dataUri: string, prefix: string): Promise<string> {
@@ -915,6 +923,7 @@ export class TenantsService {
       console.warn('[TenantsService] Error sincronizando sucursales en branches:', bErr);
     }
 
+    this.tenantsCache.clear();
     return this.mergeTenantWithMetadata(data);
   }
 
@@ -1118,6 +1127,7 @@ export class TenantsService {
       console.warn('[TenantsService] Error actualizando users_storage.json:', storageErr);
     }
 
+    this.tenantsCache.clear();
     return {
       tenant: createdTenant || tenantRecord,
       owner: {
@@ -1301,6 +1311,7 @@ export class TenantsService {
       review_count: totalCount,
       reviewCount: totalCount,
     });
+    this.tenantsCache.clear();
 
     return {
       success: true,
@@ -1324,6 +1335,7 @@ export class TenantsService {
       ...policy,
     };
     await this.update(tenantId, { rider_payout_policy: updated });
+    this.tenantsCache.clear();
     return updated;
   }
 

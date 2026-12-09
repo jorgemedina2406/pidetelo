@@ -3,10 +3,12 @@ import * as path from 'path';
 import { Injectable, NotFoundException, InternalServerErrorException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service.js';
 import { PlansService } from '../plans/plans.service.js';
+import { MemoryTtlCache } from '../common/cache/memory-cache.js';
 
 @Injectable()
 export class ProductsService {
   private metadataFilePath = path.join(process.cwd(), 'data', 'product_metadata.json');
+  private readonly productsCache = new MemoryTtlCache(400);
 
   constructor(
     private supabase: SupabaseService,
@@ -72,55 +74,63 @@ export class ProductsService {
   }
 
   async findByTenant(tenantId: string, branchId?: string, onlyAvailable = false) {
-    let query = this.supabase
-      .getClient()
-      .from('products')
-      .select('*, categories(id, name), modifier_groups(*, modifier_options(*))')
-      .eq('tenant_id', tenantId);
+    return this.productsCache.getOrSet(
+      `tenant:${tenantId}:${branchId || ''}:${onlyAvailable}`,
+      30_000,
+      async () => {
+        let query = this.supabase
+          .getClient()
+          .from('products')
+          .select('*, categories(id, name), modifier_groups(*, modifier_options(*))')
+          .eq('tenant_id', tenantId);
 
-    if (branchId && branchId !== 'all') {
-      // Check if branch is main branch
-      const { data: bData } = await this.supabase
-        .getClient()
-        .from('branches')
-        .select('is_main')
-        .eq('id', branchId)
-        .maybeSingle();
+        if (branchId && branchId !== 'all') {
+          // Check if branch is main branch
+          const { data: bData } = await this.supabase
+            .getClient()
+            .from('branches')
+            .select('is_main')
+            .eq('id', branchId)
+            .maybeSingle();
 
-      const isMain = bData?.is_main === true;
-      if (isMain) {
-        query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
-      } else {
-        query = query.eq('branch_id', branchId);
-      }
-    }
+          const isMain = bData?.is_main === true;
+          if (isMain) {
+            query = query.or(`branch_id.eq.${branchId},branch_id.is.null`);
+          } else {
+            query = query.eq('branch_id', branchId);
+          }
+        }
 
-    if (onlyAvailable) {
-      query = query.or('is_available.eq.true,is_available.is.null');
-    }
+        if (onlyAvailable) {
+          query = query.or('is_available.eq.true,is_available.is.null');
+        }
 
-    let { data, error } = await query.order('sort_order', { ascending: true });
+        let { data, error } = await query.order('sort_order', { ascending: true });
 
-    if (error) {
-      console.warn(`[ProductsService] Error fetching products: ${error.message}`);
-    }
+        if (error) {
+          console.warn(`[ProductsService] Error fetching products: ${error.message}`);
+        }
 
-    return (data || []).map(p => this.mergeProductWithMetadata(p));
+        return (data || []).map(p => this.mergeProductWithMetadata(p));
+      },
+    );
   }
 
   async getCategories(tenantId: string) {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('categories')
-      .select('*')
-      .eq('tenant_id', tenantId)
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true });
+    return this.productsCache.getOrSet(`cats:${tenantId}`, 60_000, async () => {
+      const { data, error } = await this.supabase
+        .getClient()
+        .from('categories')
+        .select('*')
+        .eq('tenant_id', tenantId)
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true });
 
-    if (error) {
-      throw new InternalServerErrorException(`Error fetching categories: ${error.message}`);
-    }
-    return data;
+      if (error) {
+        throw new InternalServerErrorException(`Error fetching categories: ${error.message}`);
+      }
+      return data;
+    });
   }
 
   async createCategory(tenantId: string, payload: { name: string; sort_order?: number }) {
@@ -144,6 +154,7 @@ export class ProductsService {
     if (error || !data) {
       throw new InternalServerErrorException(`Error creando categoría: ${error?.message}`);
     }
+    this.productsCache.clear();
     return data;
   }
 
@@ -165,6 +176,7 @@ export class ProductsService {
     if (error || !data) {
       throw new InternalServerErrorException(`Error actualizando categoría: ${error?.message}`);
     }
+    this.productsCache.clear();
     return data;
   }
 
@@ -179,6 +191,7 @@ export class ProductsService {
     if (error) {
       throw new InternalServerErrorException(`Error eliminando categoría: ${error.message}`);
     }
+    this.productsCache.clear();
     return { success: true, message: 'Categoría eliminada' };
   }
 
@@ -298,6 +311,7 @@ export class ProductsService {
       compare_at_price: productRow.compare_at_price,
       discount_percentage: productRow.discount_percentage,
     });
+    this.productsCache.clear();
     return this.findById(createdProduct.id);
   }
 
@@ -445,6 +459,7 @@ export class ProductsService {
     if (Object.keys(metaPatch).length > 0) {
       this.saveProductMetadata(id, metaPatch);
     }
+    this.productsCache.clear();
     return this.findById(id);
   }
 
@@ -574,6 +589,7 @@ export class ProductsService {
       }
     }
 
+    this.productsCache.clear();
     return {
       success: errors.length === 0 || totalImported > 0,
       count: totalImported,
@@ -669,6 +685,7 @@ export class ProductsService {
       }
     }
 
+    this.productsCache.clear();
     return {
       success: true,
       count: copiedCount,

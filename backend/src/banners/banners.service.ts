@@ -2,6 +2,7 @@ import { Injectable, InternalServerErrorException, NotFoundException, BadRequest
 import * as fs from 'fs';
 import * as path from 'path';
 import { SupabaseService } from '../supabase/supabase.service.js';
+import { MemoryTtlCache } from '../common/cache/memory-cache.js';
 
 export interface Banner {
   id: string;
@@ -25,6 +26,7 @@ export interface Banner {
 @Injectable()
 export class BannersService {
   private filePath = path.join(process.cwd(), 'data', 'banners.json');
+  private readonly bannersCache = new MemoryTtlCache(50);
 
   private defaultBanners: Banner[] = [
     {
@@ -86,51 +88,53 @@ export class BannersService {
   }
 
   async findAll(onlyActive = true): Promise<Banner[]> {
-    let allBanners: Banner[] = [];
+    return this.bannersCache.getOrSet(`all:${onlyActive}`, 60_000, async () => {
+      let allBanners: Banner[] = [];
 
-    try {
-      const client = this.supabase.getClient();
-      let query = client.from('banners').select('*');
-      if (onlyActive) {
-        query = query.eq('is_active', true);
+      try {
+        const client = this.supabase.getClient();
+        let query = client.from('banners').select('*');
+        if (onlyActive) {
+          query = query.eq('is_active', true);
+        }
+        const { data, error } = await query;
+        if (!error && Array.isArray(data) && data.length > 0) {
+          allBanners = data;
+        }
+      } catch (_) {}
+
+      if (allBanners.length === 0) {
+        allBanners = this.loadFromFile();
+        if (onlyActive) {
+          allBanners = allBanners.filter(b => b.is_active);
+        }
       }
-      const { data, error } = await query;
-      if (!error && Array.isArray(data) && data.length > 0) {
-        allBanners = data;
+
+      // Ordenamiento con prioridad absoluta a Super Admin:
+      // 1. Banners del Super Admin primero
+      // 2. Por sort_order ascendente
+      // 3. Por fecha de creación más reciente
+      allBanners.sort((a, b) => {
+        const aIsSuper = a.source !== 'MERCHANT' && (!a.tenant_id || a.source === 'SUPER_ADMIN');
+        const bIsSuper = b.source !== 'MERCHANT' && (!b.tenant_id || b.source === 'SUPER_ADMIN');
+
+        if (aIsSuper && !bIsSuper) return -1;
+        if (!aIsSuper && bIsSuper) return 1;
+
+        const orderA = a.sort_order ?? 99;
+        const orderB = b.sort_order ?? 99;
+        if (orderA !== orderB) return orderA - orderB;
+
+        return new Date(b.created_at || '').getTime() - new Date(a.created_at || '').getTime();
+      });
+
+      // Topear a máximo 7 banners en el carrusel de la App móvil para evitar saturación
+      if (onlyActive && allBanners.length > 7) {
+        return allBanners.slice(0, 7);
       }
-    } catch (_) {}
 
-    if (allBanners.length === 0) {
-      allBanners = this.loadFromFile();
-      if (onlyActive) {
-        allBanners = allBanners.filter(b => b.is_active);
-      }
-    }
-
-    // Ordenamiento con prioridad absoluta a Super Admin:
-    // 1. Banners del Super Admin primero
-    // 2. Por sort_order ascendente
-    // 3. Por fecha de creación más reciente
-    allBanners.sort((a, b) => {
-      const aIsSuper = a.source !== 'MERCHANT' && (!a.tenant_id || a.source === 'SUPER_ADMIN');
-      const bIsSuper = b.source !== 'MERCHANT' && (!b.tenant_id || b.source === 'SUPER_ADMIN');
-
-      if (aIsSuper && !bIsSuper) return -1;
-      if (!aIsSuper && bIsSuper) return 1;
-
-      const orderA = a.sort_order ?? 99;
-      const orderB = b.sort_order ?? 99;
-      if (orderA !== orderB) return orderA - orderB;
-
-      return new Date(b.created_at || '').getTime() - new Date(a.created_at || '').getTime();
+      return allBanners;
     });
-
-    // Topear a máximo 7 banners en el carrusel de la App móvil para evitar saturación
-    if (onlyActive && allBanners.length > 7) {
-      return allBanners.slice(0, 7);
-    }
-
-    return allBanners;
   }
 
   async findById(id: string): Promise<Banner> {
@@ -187,6 +191,7 @@ export class BannersService {
         const list = this.loadFromFile();
         list.push(data);
         this.saveToFile(list);
+        this.bannersCache.clear();
         return data;
       }
     } catch (_) {}
@@ -194,6 +199,7 @@ export class BannersService {
     const list = this.loadFromFile();
     list.push(newBanner);
     this.saveToFile(list);
+    this.bannersCache.clear();
     return newBanner;
   }
 
@@ -213,6 +219,7 @@ export class BannersService {
           list[idx] = data;
           this.saveToFile(list);
         }
+        this.bannersCache.clear();
         return data;
       }
     } catch (_) {}
@@ -223,6 +230,7 @@ export class BannersService {
 
     list[idx] = { ...list[idx], ...updateData };
     this.saveToFile(list);
+    this.bannersCache.clear();
     return list[idx];
   }
 
@@ -235,6 +243,7 @@ export class BannersService {
     let list = this.loadFromFile();
     list = list.filter(b => b.id !== id);
     this.saveToFile(list);
+    this.bannersCache.clear();
     return true;
   }
 }

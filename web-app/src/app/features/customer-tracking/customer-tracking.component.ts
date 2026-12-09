@@ -554,11 +554,17 @@ export class CustomerTrackingComponent implements OnInit, AfterViewInit, OnDestr
         if (this.livePollingInterval) clearInterval(this.livePollingInterval);
         this.loadOrderDetails(orderIdParam);
         this.livePollingInterval = setInterval(() => {
+          if (typeof document !== 'undefined' && document.hidden) return;
           const currentOrd = this.order();
-          if (!currentOrd || currentOrd.status !== 'delivered') {
-            this.pollLiveOrderAndTelemetry(orderIdParam);
+          if (currentOrd && (currentOrd.status === 'delivered' || currentOrd.status === 'cancelled')) {
+            if (this.livePollingInterval) {
+              clearInterval(this.livePollingInterval);
+              this.livePollingInterval = null;
+            }
+            return;
           }
-        }, 4000);
+          this.pollLiveOrderAndTelemetry(orderIdParam);
+        }, 15000);
       }
     });
   }
