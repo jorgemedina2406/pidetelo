@@ -299,6 +299,35 @@ export class RidersService implements OnModuleInit {
     throw new UnauthorizedException('Repartidor no encontrado');
   }
 
+  private async assertEmailAvailableForRider(
+    cleanEmail: string,
+    rejectExistingRider: boolean,
+  ): Promise<void> {
+    const sb = this.supabase.getClient();
+    try {
+      const [{ data: prof }, { data: existingRider }] = await Promise.all([
+        sb.from('profiles').select('id, role').ilike('email', cleanEmail).maybeSingle(),
+        rejectExistingRider
+          ? sb.from('riders').select('id').ilike('email', cleanEmail).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+
+      if (prof && String(prof.role || '').toUpperCase() !== 'RIDER') {
+        throw new BadRequestException(
+          'Este correo electrónico ya está registrado en Pídetelo (Cliente o Comercio). Debes usar un correo diferente para registrarte como repartidor.',
+        );
+      }
+
+      if (rejectExistingRider && existingRider) {
+        throw new BadRequestException(
+          'Este correo electrónico ya está registrado como repartidor. Inicia sesión con tu cuenta existente.',
+        );
+      }
+    } catch (e) {
+      if (e instanceof BadRequestException) throw e;
+    }
+  }
+
   async create(dto: CreateRiderDto) {
     const isUuid = (val?: string) => Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
 
@@ -379,6 +408,8 @@ export class RidersService implements OnModuleInit {
       throw new BadRequestException('La contraseña debe tener al menos 8 caracteres, una letra mayúscula y un carácter especial.');
     }
 
+    await this.assertEmailAvailableForRider(cleanEmail, false);
+
     const sb = this.supabase.getClient();
     let authUserId: string | null = null;
 
@@ -404,11 +435,18 @@ export class RidersService implements OnModuleInit {
           const { data: listData } = await adminAuth.listUsers({ page: 1, perPage: 1000 });
           const existingUser = listData?.users?.find((u: any) => u.email?.toLowerCase() === cleanEmail);
           if (existingUser) {
+            const existingRole = String(existingUser.user_metadata?.role || '').toUpperCase();
+            if (existingRole && existingRole !== 'RIDER') {
+              throw new BadRequestException(
+                'Este correo electrónico ya está registrado en Pídetelo (Cliente o Comercio). Debes usar un correo diferente para registrarte como repartidor.',
+              );
+            }
             authUserId = existingUser.id;
           }
         }
       }
     } catch (e) {
+      if (e instanceof BadRequestException) throw e;
       console.warn('[RidersService] Error creando usuario auth admin:', e);
     }
 
@@ -1024,6 +1062,8 @@ export class RidersService implements OnModuleInit {
     if (!cleanNationalId || cleanNationalId.length < 5) {
       throw new BadRequestException('La cédula o documento de identidad es obligatorio (mínimo 5 caracteres).');
     }
+
+    await this.assertEmailAvailableForRider(cleanEmail, true);
 
     const docImg = payload.id_document_image || '';
     const selfieImg = payload.selfie_image || '';

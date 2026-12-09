@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' as ll;
 import 'package:google_fonts/google_fonts.dart';
@@ -36,6 +37,7 @@ class _MapAddressPickerScreenState extends State<MapAddressPickerScreen> {
   final MapController _mapController = MapController();
   late ll.LatLng _initialLocation;
   late ll.LatLng _selectedLocation;
+  bool _isLocatingGps = false;
   late TextEditingController _titleCtrl;
   late TextEditingController _addressCtrl;
   late TextEditingController _referenceCtrl;
@@ -196,20 +198,166 @@ class _MapAddressPickerScreenState extends State<MapAddressPickerScreen> {
     _instructionsCtrl = TextEditingController(text: init?.instructions ?? '');
   }
 
-  void _recenterToCurrentLocation() {
+  Future<void> _recenterToCurrentLocation() async {
+    if (_isLocatingGps) return;
     FocusScope.of(context).unfocus();
-    _moveToLocation(_initialLocation.latitude, _initialLocation.longitude, _addressCtrl.text);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          '📍 Pin restaurado a tu ubicación inicial',
-          style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+    setState(() => _isLocatingGps = true);
+
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Activa el GPS de tu teléfono para detectar tu ubicación actual.',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
+            ),
+            backgroundColor: const Color(0xFFEF4444),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Necesitamos permiso de ubicación para centrar el mapa en tu posición actual.',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
+            ),
+            backgroundColor: const Color(0xFFEF4444),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Permiso de ubicación bloqueado. Habilítalo en los ajustes de la app.',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
+            ),
+            backgroundColor: const Color(0xFFEF4444),
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: 'Ajustes',
+              textColor: Colors.white,
+              onPressed: () => Geolocator.openAppSettings(),
+            ),
+          ),
+        );
+        return;
+      }
+
+      Position? pos;
+      try {
+        pos = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            timeLimit: Duration(seconds: 12),
+          ),
+        );
+      } catch (_) {
+        pos = await Geolocator.getLastKnownPosition();
+      }
+
+      if (pos == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'No pudimos obtener tu señal GPS. Intenta en un lugar con mejor cobertura o mueve el pin.',
+              style: GoogleFonts.outfit(fontWeight: FontWeight.w600),
+            ),
+            backgroundColor: const Color(0xFFF59E0B),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      String resolvedAddress =
+          'Ubicación GPS (${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)})';
+      try {
+        final revUri = Uri.parse(
+          'https://nominatim.openstreetmap.org/reverse?lat=${pos.latitude}&lon=${pos.longitude}&format=json&accept-language=es',
+        );
+        final res = await http.get(revUri, headers: {
+          'User-Agent': 'PideteloDeliveryApp/1.0',
+        }).timeout(const Duration(seconds: 5));
+
+        if (res.statusCode == 200) {
+          final decoded = json.decode(res.body);
+          if (decoded is Map) {
+            final addr = decoded['address'];
+            if (addr is Map) {
+              final parts = <String>[
+                for (final key in [
+                  'road',
+                  'neighbourhood',
+                  'suburb',
+                  'city_district',
+                  'city',
+                  'town',
+                  'village',
+                  'state',
+                ])
+                  if (addr[key] != null && addr[key].toString().trim().isNotEmpty)
+                    addr[key].toString().trim(),
+              ];
+              if (parts.isNotEmpty) {
+                resolvedAddress = parts.take(3).join(', ');
+              } else if (decoded['display_name'] != null) {
+                resolvedAddress = decoded['display_name']
+                    .toString()
+                    .split(',')
+                    .take(3)
+                    .map((s) => s.trim())
+                    .where((s) => s.isNotEmpty)
+                    .join(', ');
+              }
+            }
+          }
+        }
+      } catch (_) {}
+
+      if (!mounted) return;
+      final newLoc = ll.LatLng(pos.latitude, pos.longitude);
+      setState(() {
+        _initialLocation = newLoc;
+        _selectedLocation = newLoc;
+        _addressCtrl.text = resolvedAddress;
+        _filteredSuggestions = [];
+      });
+      _mapController.move(newLoc, 16.5);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '📍 Ubicación actual detectada',
+            style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+          ),
+          backgroundColor: const Color(0xFF10B981),
+          duration: const Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
         ),
-        backgroundColor: const Color(0xFF1E293B),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLocatingGps = false);
+      }
+    }
   }
 
   @override
@@ -560,12 +708,21 @@ class _MapAddressPickerScreenState extends State<MapAddressPickerScreen> {
                 // Recenter to Current Location Button
                 FloatingActionButton.extended(
                   heroTag: 'recenter_gps_btn',
-                  onPressed: _recenterToCurrentLocation,
+                  onPressed: _isLocatingGps ? null : _recenterToCurrentLocation,
                   backgroundColor: const Color(0xFF0F172A),
                   elevation: 6,
-                  icon: const Icon(Icons.my_location_rounded, color: AppTheme.primary, size: 18),
+                  icon: _isLocatingGps
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppTheme.primary,
+                          ),
+                        )
+                      : const Icon(Icons.my_location_rounded, color: AppTheme.primary, size: 18),
                   label: Text(
-                    'Mi ubicación actual',
+                    _isLocatingGps ? 'Ubicando GPS...' : 'Mi ubicación actual',
                     style: GoogleFonts.outfit(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,

@@ -2634,7 +2634,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
         const SizedBox(height: 16),
         Center(
           child: Text(
-            'Pídetelo Rider v1.1.20 (23)',
+            'Pídetelo Rider v1.1.21 (24)',
             style: GoogleFonts.outfit(
               fontSize: 11,
               color: Colors.white38,

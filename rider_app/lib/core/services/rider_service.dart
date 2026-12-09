@@ -514,11 +514,10 @@ class RiderService extends ChangeNotifier {
     await fetchWithdrawalsFromSupabase();
     _setupRealtimeSubscription();
 
-    // Setup periodic polling fallback every 4 seconds to guarantee updates
+    // Setup periodic polling fallback every 45 seconds to guarantee updates
     _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+    _pollTimer = Timer.periodic(const Duration(seconds: 45), (_) {
       fetchAvailableOrders();
-      fetchWithdrawalsFromSupabase();
     });
 
     notifyListeners();

@@ -26,6 +26,12 @@ class SessionService extends ChangeNotifier {
   bool _isDarkMode = false;
   final Set<String> _favoriteStoreIds = {};
   Future<void>? _pendingFavSync;
+  String? _lastAuthError;
+
+  String? get lastAuthError => _lastAuthError;
+  void clearAuthError() {
+    _lastAuthError = null;
+  }
 
   List<String> get _backendCandidateUrls => [
         AppConfig.backendBaseUrl,
@@ -122,35 +128,80 @@ class SessionService extends ChangeNotifier {
       Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
         final AuthChangeEvent event = data.event;
         final Session? session = data.session;
-        if ((event == AuthChangeEvent.signedIn || event == AuthChangeEvent.tokenRefreshed) && session != null) {
+        if ((event == AuthChangeEvent.signedIn ||
+                event == AuthChangeEvent.tokenRefreshed ||
+                event == AuthChangeEvent.initialSession) &&
+            session != null) {
           final user = session.user;
           if (_currentUser == null || _currentUser!.id != user.id) {
-            final email = user.email ?? '';
-            final meta = user.userMetadata ?? {};
-            final fullName = meta['full_name'] ?? meta['name'] ?? (email.isNotEmpty ? email.split('@').first : 'Cliente');
-            final phone = meta['phone'] ?? user.phone ?? '';
+            final email = (user.email ?? '').trim().toLowerCase();
+            final supabase = Supabase.instance.client;
 
-            final appUser = AppUser(
-              id: user.id,
-              name: fullName.toString(),
-              email: email,
-              phone: phone.toString(),
-              role: AppUserRole.customer,
-              deliveryAddress: 'Cabudare, Edo. Lara',
-            );
-            await saveUser(appUser);
-
+            // Aislamiento estricto entre apps: impedir que un correo registrado como Rider entre a Cliente
             try {
-              await Supabase.instance.client.from('profiles').upsert({
-                'id': user.id,
-                'full_name': fullName,
-                'email': email,
-                'phone': phone,
-                'role': 'CUSTOMER',
-                'is_active': true,
-                'updated_at': DateTime.now().toIso8601String(),
-              });
-            } catch (_) {}
+              final prof = await supabase
+                  .from('profiles')
+                  .select('id, role, full_name, phone')
+                  .or(email.isNotEmpty
+                      ? 'id.eq.${user.id},email.ilike.$email'
+                      : 'id.eq.${user.id}')
+                  .maybeSingle();
+
+              final existingRole =
+                  (prof?['role']?.toString() ?? '').toUpperCase().trim();
+              final riderRow = await supabase
+                  .from('riders')
+                  .select('id')
+                  .or(email.isNotEmpty
+                      ? 'user_id.eq.${user.id},email.ilike.$email'
+                      : 'user_id.eq.${user.id}')
+                  .maybeSingle();
+
+              if (existingRole == 'RIDER' || riderRow != null) {
+                await supabase.auth.signOut();
+                _lastAuthError =
+                    'Este correo ya está registrado en Pídetelo Repartidor. Por favor usa un correo diferente para tu cuenta de Cliente.';
+                notifyListeners();
+                return;
+              }
+
+              final meta = user.userMetadata ?? {};
+              final fullName = (prof?['full_name']?.toString().trim().isNotEmpty == true)
+                  ? prof!['full_name'].toString().trim()
+                  : (meta['full_name'] ??
+                          meta['name'] ??
+                          (email.isNotEmpty ? email.split('@').first : 'Cliente'))
+                      .toString();
+              final phone = (prof?['phone']?.toString().trim().isNotEmpty == true)
+                  ? prof!['phone'].toString().trim()
+                  : (meta['phone'] ?? user.phone ?? '').toString();
+
+              final appUser = AppUser(
+                id: user.id,
+                name: fullName,
+                email: email,
+                phone: phone,
+                role: AppUserRole.customer,
+              );
+
+              try {
+                await supabase.from('profiles').upsert({
+                  'id': user.id,
+                  'full_name': fullName,
+                  'email': email,
+                  'phone': phone,
+                  'role': 'CUSTOMER',
+                  'is_active': true,
+                  'updated_at': DateTime.now().toIso8601String(),
+                });
+              } catch (_) {}
+
+              _lastAuthError = null;
+              await saveUser(appUser);
+              NotificationService().init(customerId: appUser.id);
+            } catch (err) {
+              debugPrint('[SessionService] OAuth profile check error: $err');
+            }
           }
         }
       });

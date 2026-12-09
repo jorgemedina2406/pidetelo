@@ -285,6 +285,22 @@ class SessionService extends ChangeNotifier {
       return false;
     }
 
+    // Aislamiento estricto entre apps: impedir registrar como Rider un correo ya registrado como Cliente/Comercio
+    try {
+      final supabase = Supabase.instance.client;
+      final existingProf = await supabase
+          .from('profiles')
+          .select('id, role')
+          .ilike('email', cleanEmail)
+          .maybeSingle();
+      if (existingProf != null &&
+          (existingProf['role']?.toString() ?? '').toUpperCase().trim() != 'RIDER') {
+        _lastErrorMessage =
+            'Este correo ya está registrado como Cliente o Comercio en Pídetelo. Debes usar un correo diferente para registrarte como repartidor.';
+        return false;
+      }
+    } catch (_) {}
+
     // 1. Create Auth user in Supabase
     try {
       final supabase = Supabase.instance.client;

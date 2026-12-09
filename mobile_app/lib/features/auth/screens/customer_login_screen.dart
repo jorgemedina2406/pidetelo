@@ -37,6 +37,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   String _challengePrompt = '';
   bool _isLoadingChallenge = false;
   String? _challengeError;
+  bool _hasNavigatedHome = false;
 
   List<String> get _backendCandidateUrls => [
         AppConfig.backendBaseUrl,
@@ -89,9 +90,38 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
   @override
   void initState() {
     super.initState();
+    widget.sessionService.addListener(_onSessionChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onSessionChanged());
     _passwordController.addListener(() {
       if (_isRegister && mounted) setState(() {});
     });
+  }
+
+  void _onSessionChanged() {
+    if (!mounted) return;
+    final authError = widget.sessionService.lastAuthError;
+    if (authError != null) {
+      widget.sessionService.clearAuthError();
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(authError),
+          backgroundColor: const Color(0xFFEF4444),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    if (widget.sessionService.currentUser != null && !_hasNavigatedHome) {
+      _hasNavigatedHome = true;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => CustomerHomeScreen(sessionService: widget.sessionService),
+        ),
+        (route) => false,
+      );
+    }
   }
 
   bool get _hasMinLength => _passwordController.text.length >= 8;
@@ -203,6 +233,7 @@ class _CustomerLoginScreenState extends State<CustomerLoginScreen> {
 
   @override
   void dispose() {
+    widget.sessionService.removeListener(_onSessionChanged);
     _emailController.dispose();
     _passwordController.dispose();
     _nameController.dispose();

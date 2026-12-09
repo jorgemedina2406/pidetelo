@@ -875,6 +875,29 @@ export class UsersService {
     });
 
     const client = this.supabase.getClient();
+
+    // Aislamiento estricto entre apps: impedir que un correo de Rider se registre como Cliente
+    try {
+      const [{ data: riderRow }, { data: profRow }] = await Promise.all([
+        client.from('riders').select('id').ilike('email', cleanEmail).maybeSingle(),
+        client.from('profiles').select('id, role').ilike('email', cleanEmail).maybeSingle(),
+      ]);
+
+      if (riderRow || String(profRow?.role || '').toUpperCase() === 'RIDER') {
+        throw new BadRequestException(
+          'Este correo electrónico ya está registrado en Pídetelo Repartidor. Debes usar un correo diferente para registrarte como cliente.',
+        );
+      }
+
+      if (profRow) {
+        throw new BadRequestException(
+          'Este correo electrónico ya se encuentra registrado en Pídetelo. Por favor inicia sesión o usa otro correo.',
+        );
+      }
+    } catch (roleErr) {
+      if (roleErr instanceof BadRequestException) throw roleErr;
+    }
+
     const { data, error } = await client.auth.admin.createUser({
       email: cleanEmail,
       password: payload.password,

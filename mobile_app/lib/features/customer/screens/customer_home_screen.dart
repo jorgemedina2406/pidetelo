@@ -318,8 +318,9 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
 
   void _startLiveOrdersSync() {
     _liveOrdersSyncTimer?.cancel();
-    _liveOrdersSyncTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+    _liveOrdersSyncTimer = Timer.periodic(const Duration(seconds: 20), (_) {
       if (!mounted) return;
+      if (CartService().activeOrder == null) return;
       final user = widget.sessionService.currentUser;
       final phone = user?.phone.trim() ?? '';
       final name = user?.name.trim() ?? '';
