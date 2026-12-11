@@ -23,6 +23,8 @@ export interface RiderReportSummary {
   debtBs: number;
   paymentStatus: 'none' | 'paid' | 'partial' | 'unpaid';
   walletBalance: number;
+  nationalId?: string;
+  paymentAccounts: any[];
   deliveredOrders: any[];
 }
 
@@ -73,6 +75,7 @@ export class MerchantRidersTabComponent {
     referenceCode: string;
     notes?: string;
   }>();
+  @Output() viewOrderDetail = new EventEmitter<any>();
 
   readonly activeSubTab = signal<'fleet' | 'network' | 'deliveries_report' | 'withdrawals'>('fleet');
   readonly selectedRiderFilter = signal<string>('all');
@@ -146,6 +149,8 @@ export class MerchantRidersTabComponent {
           debtBs: 0,
           paymentStatus: 'none',
           walletBalance: r.walletBalance || 0,
+          nationalId: r.nationalId,
+          paymentAccounts: Array.isArray(r.paymentAccounts) ? [...r.paymentAccounts] : [],
           deliveredOrders: []
         });
       }
@@ -175,6 +180,8 @@ export class MerchantRidersTabComponent {
           debtBs: 0,
           paymentStatus: 'none',
           walletBalance: 0,
+          nationalId: undefined,
+          paymentAccounts: [],
           deliveredOrders: []
         };
         map.set(dId, entry);
@@ -208,9 +215,28 @@ export class MerchantRidersTabComponent {
           debtBs: 0,
           paymentStatus: 'none',
           walletBalance: 0,
+          nationalId: undefined,
+          paymentAccounts: [],
           deliveredOrders: []
         };
         map.set(w.riderId, entry);
+      }
+
+      if (w.paymentAccount && (w.paymentAccount.phone || w.paymentAccount.accountNumber || w.paymentAccount.bank)) {
+        const exists = entry.paymentAccounts.some(a =>
+          (a.accountNumber && a.accountNumber === w.paymentAccount.accountNumber) ||
+          (a.phone && a.phone === w.paymentAccount.phone)
+        );
+        if (!exists) {
+          entry.paymentAccounts.push({
+            type: w.accountType || w.paymentAccount.type || 'pago_movil',
+            bank: w.paymentAccount.bank || 'Pago Móvil',
+            accountNumber: w.paymentAccount.accountNumber || w.paymentAccount.phone || '',
+            phone: w.paymentAccount.phone || w.paymentAccount.accountNumber || '',
+            holderName: w.paymentAccount.holderName || w.riderName || entry.riderName,
+            nationalId: w.paymentAccount.nationalId || entry.nationalId || ''
+          });
+        }
       }
 
       if (w.status === 'completed') {
@@ -333,15 +359,25 @@ export class MerchantRidersTabComponent {
     this.directPayNotesInput.set('');
   }
 
+  getHistoricalAmountBs(r: RiderReportSummary, amountUsd: number): number {
+    if (!amountUsd || amountUsd <= 0) return 0;
+    if (r.debtUsd > 0 && amountUsd >= r.debtUsd && r.debtBs > 0) {
+      return r.debtBs;
+    }
+    if (r.debtUsd > 0 && r.debtBs > 0) {
+      const avgHistoricalRate = r.debtBs / r.debtUsd;
+      return Number((amountUsd * avgHistoricalRate).toFixed(2));
+    }
+    return Number((amountUsd * this.bcvRate).toFixed(2));
+  }
+
   confirmDirectPay(): void {
     const r = this.selectedRiderForDirectPay();
     const ref = this.directPayRefInput().trim();
     const amount = Number(this.directPayAmountInput() || 0);
     if (!r || !ref || amount <= 0) return;
 
-    const amountBs = amount >= r.debtUsd && r.debtBs > 0
-      ? r.debtBs
-      : Number((amount * this.bcvRate).toFixed(2));
+    const amountBs = this.getHistoricalAmountBs(r, amount);
 
     this.registerDirectPayout.emit({
       riderId: r.riderId,

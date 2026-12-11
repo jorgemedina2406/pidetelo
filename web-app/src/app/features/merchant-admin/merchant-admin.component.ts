@@ -77,6 +77,8 @@ export interface Rider {
   totalDeliveries?: number;
   walletBalance?: number;
   tenantId?: string;
+  nationalId?: string;
+  paymentAccounts?: any[];
 }
 
 export interface OrderAdditionAlert {
@@ -653,6 +655,9 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
                        (branch as any).accepted_payment_methods ?? 
                        curr?.acceptedPaymentMethods ?? 
                        curr?.accepted_payment_methods ?? 
+                       (tenant.currencySettings as any)?.acceptedPaymentMethods ??
+                       (tenant as any).acceptedPaymentMethods ??
+                       (tenant as any).accepted_payment_methods ??
                        cached?.acceptedPaymentMethods;
     if (Array.isArray(rawMethods)) {
       this.brandingForm.acceptedPaymentMethods = [...rawMethods];
@@ -3041,7 +3046,11 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
         rating: r.rating != null ? Number(r.rating) : 5.0,
         totalDeliveries: Number(r.total_deliveries || (r as any).totalDeliveries || 0),
         walletBalance: Number(r.wallet_balance !== undefined ? r.wallet_balance : ((r as any).walletBalance || 0)),
-        tenantId: rTenant
+        tenantId: rTenant,
+        nationalId: r.national_id || (r as any).nationalId,
+        paymentAccounts: Array.isArray(r.payment_accounts)
+          ? r.payment_accounts
+          : (Array.isArray((r as any).paymentAccounts) ? (r as any).paymentAccounts : [])
       };
     };
 

@@ -532,8 +532,11 @@
             }
             @for (o of filteredDeliveredOrders; track o.id) {
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors">
-                <td class="p-3.5 font-mono font-black text-brand-600 dark:text-brand-400">
-                  {{ o.orderNumber }}
+                <td class="p-3.5 font-mono font-black">
+                  <button (click)="viewOrderDetail.emit(o)"
+                          class="text-brand-600 dark:text-brand-400 hover:underline cursor-pointer">
+                    {{ o.orderNumber }}
+                  </button>
                 </td>
                 <td class="p-3.5 text-slate-600 dark:text-slate-400">
                   {{ o.createdAt | date:'dd/MM/yyyy, h:mm a' }}
@@ -858,7 +861,7 @@
 
   <!-- MODAL: VER ENTREGAS DE REPARTIDOR -->
   @if (selectedRiderForModal(); as r) {
-    <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+    <div class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
       <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div class="flex items-start justify-between gap-3 flex-shrink-0">
           <div>
@@ -913,12 +916,13 @@
                 <th class="p-3 text-right">Flete ($)</th>
                 <th class="p-3 text-right">Tasa Pedido</th>
                 <th class="p-3 text-right">Flete (Bs.)</th>
+                <th class="p-3 text-center">Pedido</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
               @if (r.deliveredOrders.length === 0) {
                 <tr>
-                  <td colspan="6" class="p-8 text-center text-slate-400">
+                  <td colspan="7" class="p-8 text-center text-slate-400">
                     Este repartidor aún no tiene entregas finalizadas en este comercio.
                   </td>
                 </tr>
@@ -934,6 +938,12 @@
                   <td class="p-3 text-right font-mono font-bold text-slate-900 dark:text-white">${{ (o.deliveryFee || 0).toFixed(2) }}</td>
                   <td class="p-3 text-right font-mono text-slate-500 dark:text-slate-400">Bs. {{ getOrderRate(o).toFixed(2) }}</td>
                   <td class="p-3 text-right font-mono font-black text-emerald-600 dark:text-emerald-400">Bs. {{ getOrderFeeBs(o).toFixed(2) }}</td>
+                  <td class="p-3 text-center">
+                    <button (click)="viewOrderDetail.emit(o)"
+                            class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer">
+                      Ver detalle
+                    </button>
+                  </td>
                 </tr>
               }
             </tbody>
@@ -958,20 +968,85 @@
 
   <!-- MODAL: REGISTRAR PAGO DIRECTO A REPARTIDOR -->
   @if (selectedRiderForDirectPay(); as r) {
-    <div class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-      <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full max-h-[88vh] overflow-hidden flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+    <div class="fixed inset-0 z-[45] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div class="flex items-center justify-between flex-shrink-0">
           <h3 class="text-base font-black text-slate-900 dark:text-white">Registrar Pago a Repartidor</h3>
           <button (click)="closeDirectPayModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
         </div>
 
-        <div class="overflow-y-auto flex-1 space-y-3.5">
+        <div class="overflow-y-auto flex-1 space-y-3.5 pr-0.5">
+          <!-- Resumen de deuda a tasa histórica -->
           <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-slate-700 dark:text-slate-300 space-y-1">
             <div class="font-extrabold text-sm text-slate-900 dark:text-white">{{ r.riderName }}</div>
-            <div>Teléfono: <strong class="font-mono">{{ r.riderPhone }}</strong></div>
-            <div>Deuda histórica: <strong class="font-mono text-rose-600 dark:text-rose-400">${{ r.debtUsd.toFixed(2) }}</strong> (Bs. {{ r.debtBs.toFixed(2) }})</div>
-            <div class="text-[11px] text-slate-500">Ref. DolarAPI actual: Bs. {{ (r.debtUsd * bcvRate).toFixed(2) }} (tasa {{ bcvRate.toFixed(2) }})</div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span>Deuda USD: <strong class="font-mono text-rose-600 dark:text-rose-400">${{ r.debtUsd.toFixed(2) }}</strong></span>
+              <span>A pagar en Bs. (tasa de cada pedido): <strong class="font-mono text-emerald-700 dark:text-emerald-400 text-sm">Bs. {{ getHistoricalAmountBs(r, directPayAmountInput()).toFixed(2) }}</strong></span>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">
+              Calculado con el monto en Bs. congelado el día de cada pedido (no con la tasa actual).
+            </div>
           </div>
+
+          <!-- Datos de pago del repartidor -->
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Datos de Pago del Repartidor
+            </div>
+            @if (r.paymentAccounts.length > 0) {
+              <div class="space-y-2">
+                @for (acc of r.paymentAccounts; track $index) {
+                  <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs space-y-0.5">
+                    <div class="flex items-center justify-between">
+                      <span class="font-black text-brand-600 dark:text-brand-400 uppercase text-[10px]">
+                        {{ (acc.type || 'pago_movil').replace('_', ' ') }}
+                      </span>
+                      <span class="font-bold text-slate-700 dark:text-slate-300">{{ acc.bank }}</span>
+                    </div>
+                    <div class="font-mono font-bold text-slate-900 dark:text-white">
+                      Cuenta / Tel: {{ acc.accountNumber || acc.phone }}
+                    </div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">
+                      Titular: {{ acc.holderName || r.riderName }} • CI: <span class="font-mono">{{ acc.nationalId || r.nationalId || 'N/D' }}</span>
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="text-xs text-amber-600 dark:text-amber-400 space-y-0.5">
+                <div class="font-bold">El repartidor aún no registró cuenta en su app.</div>
+                <div class="font-mono text-slate-600 dark:text-slate-300">
+                  Teléfono: {{ r.riderPhone }} @if (r.nationalId) { • CI: {{ r.nationalId }} }
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Pedidos incluidos para verificar monto -->
+          @if (r.deliveredOrders.length > 0) {
+            <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-2">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Pedidos del Repartidor ({{ r.deliveredOrders.length }}) — Verificar Monto
+              </div>
+              <div class="max-h-32 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-700/70">
+                @for (o of r.deliveredOrders; track o.id) {
+                  <div class="py-1.5 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                      <span class="font-mono font-black text-brand-600 dark:text-brand-400">{{ o.orderNumber }}</span>
+                      <span class="text-[10px] text-slate-400 ml-1.5">{{ o.createdAt | date:'dd/MM' }} • tasa {{ getOrderRate(o).toFixed(2) }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                      <span class="font-mono font-bold text-slate-800 dark:text-slate-200">${{ (o.deliveryFee || 0).toFixed(2) }} / Bs. {{ getOrderFeeBs(o).toFixed(2) }}</span>
+                      <button (click)="viewOrderDetail.emit(o)"
+                              class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-500 cursor-pointer">
+                        Ver
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
 
           <div class="space-y-1">
             <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Monto Pagado ($ USD):</label>
@@ -1007,7 +1082,7 @@
           <button (click)="confirmDirectPay()"
                   [disabled]="!directPayRefInput().trim() || directPayAmountInput() <= 0"
                   class="px-4 py-2 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl disabled:opacity-50 cursor-pointer">
-            Confirmar Pago ✓
+            Confirmar Pago (Bs. {{ getHistoricalAmountBs(r, directPayAmountInput()).toFixed(2) }}) ✓
           </button>
         </div>
       </div>
