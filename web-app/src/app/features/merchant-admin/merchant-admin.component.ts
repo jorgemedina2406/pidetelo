@@ -343,10 +343,10 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
 
   hasValidPaymentMethods(branch: any): boolean {
     if (!branch) return false;
-    let rawMethods = branch.acceptedPaymentMethods ?? 
-                     branch.accepted_payment_methods ?? 
-                     branch.currencySettings?.acceptedPaymentMethods ?? 
-                     branch.currency_settings?.acceptedPaymentMethods;
+    let rawMethods = branch.acceptedPaymentMethods ??
+      branch.accepted_payment_methods ??
+      branch.currencySettings?.acceptedPaymentMethods ??
+      branch.currency_settings?.acceptedPaymentMethods;
     let methods: string[] = [];
     if (Array.isArray(rawMethods)) {
       methods = rawMethods;
@@ -562,11 +562,11 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
   get merchantLogoUrl(): string | null {
     if (this.merchantLogoFailed) return null;
     const raw = this.brandingForm.logoUrl ||
-                this.activeBranch()?.logoUrl ||
-                (this.activeBranch() as any)?.logo_url ||
-                this.currentTenant()?.branding?.logoUrl ||
-                this.currentTenant()?.logoUrl ||
-                (this.currentTenant() as any)?.logo_url;
+      this.activeBranch()?.logoUrl ||
+      (this.activeBranch() as any)?.logo_url ||
+      this.currentTenant()?.branding?.logoUrl ||
+      this.currentTenant()?.logoUrl ||
+      (this.currentTenant() as any)?.logo_url;
     return (raw && typeof raw === 'string' && raw.trim().length > 0) ? raw.trim() : null;
   }
 
@@ -625,9 +625,9 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
 
     const branchTiers = (Array.isArray(branch.deliveryTiers) && branch.deliveryTiers.length > 0)
       ? branch.deliveryTiers
-      : ((Array.isArray(tenant.deliverySettings?.deliveryTiers) && tenant.deliverySettings!.deliveryTiers!.length > 0) 
-          ? tenant.deliverySettings!.deliveryTiers 
-          : (Array.isArray(cached?.deliveryTiers) && cached.deliveryTiers.length > 0 ? cached.deliveryTiers : null));
+      : ((Array.isArray(tenant.deliverySettings?.deliveryTiers) && tenant.deliverySettings!.deliveryTiers!.length > 0)
+        ? tenant.deliverySettings!.deliveryTiers
+        : (Array.isArray(cached?.deliveryTiers) && cached.deliveryTiers.length > 0 ? cached.deliveryTiers : null));
 
     if (Array.isArray(branchTiers) && branchTiers.length > 0) {
       this.brandingForm.deliveryTiers = JSON.parse(JSON.stringify(branchTiers));
@@ -640,7 +640,9 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
     }
 
     const curr = branch.currencySettings || (branch as any).currency_settings;
-    this.brandingForm.exchangeRate = Number(branch.exchangeRate ?? curr?.exchangeRate ?? tenant.currencySettings?.exchangeRate ?? cached?.exchangeRate ?? 45.50);
+    const resolvedRate = Number(branch.exchangeRate ?? curr?.exchangeRate ?? tenant.currencySettings?.exchangeRate ?? cached?.exchangeRate ?? 45.50);
+    const liveRate = this.liveDolarApiRate();
+    this.brandingForm.exchangeRate = (resolvedRate <= 100 && liveRate && liveRate > 100) ? liveRate : resolvedRate;
     this.brandingForm.baseCurrency = (branch.baseCurrency || curr?.baseCurrency || tenant.currencySettings?.baseCurrency || cached?.baseCurrency || 'USD') as 'USD' | 'VES';
     this.brandingForm.displayMode = (branch.displayMode || curr?.displayMode || tenant.currencySettings?.displayMode || cached?.displayMode || 'usd_and_bs') as CurrencyDisplayMode;
     this.brandingForm.isAgeRestricted = Boolean(
@@ -651,14 +653,14 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
       isStoreAgeRestricted(tenant)
     );
 
-    const rawMethods = branch.acceptedPaymentMethods ?? 
-                       (branch as any).accepted_payment_methods ?? 
-                       curr?.acceptedPaymentMethods ?? 
-                       curr?.accepted_payment_methods ?? 
-                       (tenant.currencySettings as any)?.acceptedPaymentMethods ??
-                       (tenant as any).acceptedPaymentMethods ??
-                       (tenant as any).accepted_payment_methods ??
-                       cached?.acceptedPaymentMethods;
+    const rawMethods = branch.acceptedPaymentMethods ??
+      (branch as any).accepted_payment_methods ??
+      curr?.acceptedPaymentMethods ??
+      curr?.accepted_payment_methods ??
+      (tenant.currencySettings as any)?.acceptedPaymentMethods ??
+      (tenant as any).acceptedPaymentMethods ??
+      (tenant as any).accepted_payment_methods ??
+      cached?.acceptedPaymentMethods;
     if (Array.isArray(rawMethods)) {
       this.brandingForm.acceptedPaymentMethods = [...rawMethods];
     } else {
@@ -1167,7 +1169,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
         const m = src.match(/main-[A-Za-z0-9_-]+\.js/);
         if (m) return m[0];
       }
-    } catch (_) {}
+    } catch (_) { }
     return null;
   }
 
@@ -1197,7 +1199,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
           this.reloadToLatestVersion();
         }
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   reloadToLatestVersion(): void {
@@ -1211,7 +1213,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
       if (typeof navigator !== 'undefined' && 'wakeLock' in navigator) {
         this.wakeLockSentinel = await (navigator as any).wakeLock.request('screen');
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   private setupAudioUnlockListeners(): void {
@@ -1255,7 +1257,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
         source.connect(this.userAudioContext.destination);
         source.start(0);
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   requestNotificationPermission(): void {
@@ -1275,7 +1277,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
             body: '¡Notificaciones activadas! Te avisaremos con sonido y alerta en cada nuevo pedido.',
             icon: '/assets/logo.png',
           });
-        } catch (_) {}
+        } catch (_) { }
       } else if (permission === 'denied') {
         this.showToast('error', 'Permiso Denegado', 'Has bloqueado las notificaciones visuales en el navegador.');
       }
@@ -1315,7 +1317,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
         navigator.vibrate(vibratePattern);
       }
-    } catch (_) {}
+    } catch (_) { }
   }
 
   playKitchenBellSound(): void {
@@ -1373,7 +1375,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
         if (replaceKey) {
           const prevNotif = this.activeOrderNotifications.get(replaceKey);
           if (prevNotif) {
-            try { prevNotif.close(); } catch (_) {}
+            try { prevNotif.close(); } catch (_) { }
             this.activeOrderNotifications.delete(replaceKey);
           }
         }
@@ -1401,7 +1403,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
             this.activeTab.set('orders');
           }
         };
-      } catch (_) {}
+      } catch (_) { }
     }
   }
 
@@ -2297,7 +2299,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
     if (this.realtimeChannel && typeof this.realtimeChannel.unsubscribe === 'function') {
       try {
         this.realtimeChannel.unsubscribe();
-      } catch (_) {}
+      } catch (_) { }
       this.realtimeChannel = null;
     }
 
@@ -2449,8 +2451,8 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
                 if (!isStaleRegression) {
                   const displayDriverName = resolvedDriverId
                     ? (resolvedDriverName && String(resolvedDriverName).trim().length > 0
-                        ? String(resolvedDriverName).trim()
-                        : (this.resolveRiderDisplayName(String(resolvedDriverId), existingOrder.driverName) || existingOrder.driverName))
+                      ? String(resolvedDriverName).trim()
+                      : (this.resolveRiderDisplayName(String(resolvedDriverId), existingOrder.driverName) || existingOrder.driverName))
                     : undefined;
                   const resolvedPaymentStatus = (newRow.payment_status ?? newRow.paymentStatus ?? existingOrder.paymentStatus) as any;
                   const resolvedPaymentRef = (newRow.payment_reference ?? newRow.paymentReference ?? existingOrder.paymentReference) as any;
@@ -2704,9 +2706,14 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
       this.loadRiderWithdrawals();
       this.currency.fetchDolarApiRate('oficial').then(data => {
         if (data && typeof data.promedio === 'number' && data.promedio > 0) {
-          this.liveDolarApiRate.set(Number(data.promedio.toFixed(2)));
+          const liveRate = Number(data.promedio.toFixed(2));
+          this.liveDolarApiRate.set(liveRate);
+          this.bcvLastUpdated.set(data.fechaActualizacion);
+          if (!this.brandingForm.exchangeRate || this.brandingForm.exchangeRate <= 100) {
+            this.brandingForm.exchangeRate = liveRate;
+          }
         }
-      }).catch(() => {});
+      }).catch(() => { });
       if (activeTenantId) {
         this.supabase.subscribeToRiderWithdrawals(activeTenantId, () => {
           this.loadRiderWithdrawals();
@@ -4510,9 +4517,9 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
                 }
               })
               .eq('company_id', tid)
-              .then(() => {});
+              .then(() => { });
           }
-        } catch (_) {}
+        } catch (_) { }
 
         this.isSavedNotificationVisible.set(true);
         setTimeout(() => this.isSavedNotificationVisible.set(false), 3000);
@@ -5173,8 +5180,8 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
     if (!tenantId) return;
 
     this.isLoadingReviews.set(true);
-    const branchId = this.selectedReviewBranchId() !== 'all' 
-      ? this.selectedReviewBranchId() 
+    const branchId = this.selectedReviewBranchId() !== 'all'
+      ? this.selectedReviewBranchId()
       : (this.isBranchLocked() ? this.activeBranchId() : undefined);
     this.api.getTenantReviews(tenantId, branchId).subscribe({
       next: (reviews) => {
