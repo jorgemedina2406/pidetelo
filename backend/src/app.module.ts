@@ -26,7 +26,7 @@ import { RateLimiterMiddleware } from './common/security/rate-limiter.middleware
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
+      envFilePath: ['.env', 'backend/.env'],
     }),
     SecurityModule,
     SupabaseModule,

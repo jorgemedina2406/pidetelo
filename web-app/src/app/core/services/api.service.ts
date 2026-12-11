@@ -1165,7 +1165,11 @@ export class ApiService {
         const client = this.supabase.rawClient;
         if (client) {
           try {
-            const { data } = await client.from('coupons').select('*').eq('tenant_id', tenantId).order('created_at', { ascending: false });
+            const { data } = await client
+              .from('coupons')
+              .select('*')
+              .or(`tenant_id.eq.${tenantId},is_global.eq.true,tenant_id.eq.global`)
+              .order('created_at', { ascending: false });
             if (data && data.length > 0) return data.map(r => this.mapCoupon(r));
           } catch (_) { }
         }
