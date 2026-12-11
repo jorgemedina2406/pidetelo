@@ -951,6 +951,7 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
 
   readonly riders = signal<Rider[]>([]);
   readonly riderWithdrawals = signal<RiderWithdrawal[]>([]);
+  readonly liveDolarApiRate = signal<number | null>(null);
   readonly pendingWithdrawalsCount = computed(() => this.riderWithdrawals().filter(w => w.status === 'pending').length);
 
   readonly storeUsers = signal<AppUser[]>([]);
@@ -2696,6 +2697,11 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
       this.loadCoupons();
       this.loadBranchReviews();
       this.loadRiderWithdrawals();
+      this.currency.fetchDolarApiRate('oficial').then(data => {
+        if (data && typeof data.promedio === 'number' && data.promedio > 0) {
+          this.liveDolarApiRate.set(Number(data.promedio.toFixed(2)));
+        }
+      }).catch(() => {});
       if (activeTenantId) {
         this.supabase.subscribeToRiderWithdrawals(activeTenantId, () => {
           this.loadRiderWithdrawals();
@@ -4430,6 +4436,37 @@ export class MerchantAdminComponent implements OnInit, OnDestroy {
       event.referenceCode,
       event.rejectionReason
     );
+    if (ok) {
+      await this.loadRiderWithdrawals();
+      this.isSavedNotificationVisible.set(true);
+      setTimeout(() => this.isSavedNotificationVisible.set(false), 2500);
+    }
+  }
+
+  async handleRegisterDirectPayout(event: {
+    riderId: string;
+    riderName: string;
+    riderPhone: string;
+    amount: number;
+    amountBs: number;
+    referenceCode: string;
+    notes?: string;
+  }): Promise<void> {
+    const tid = this.currentTenant().id || this.auth.currentUser()?.tenantId;
+    if (!tid) return;
+
+    const ok = await this.supabase.createAndCompleteRiderPayout({
+      tenantId: tid,
+      merchantName: this.currentTenant().name || 'Comercio',
+      riderId: event.riderId,
+      riderName: event.riderName,
+      riderPhone: event.riderPhone,
+      amount: event.amount,
+      amountBs: event.amountBs,
+      referenceCode: event.referenceCode,
+      notes: event.notes
+    });
+
     if (ok) {
       await this.loadRiderWithdrawals();
       this.isSavedNotificationVisible.set(true);

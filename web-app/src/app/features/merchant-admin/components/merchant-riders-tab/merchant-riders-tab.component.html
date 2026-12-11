@@ -306,46 +306,84 @@
         <div class="text-2xl font-black text-brand-600 dark:text-brand-400 font-mono">
           ${{ totalDeliveryFeesSum.toFixed(2) }}
         </div>
-        <span class="text-[10px] text-emerald-600 font-mono font-semibold">
-          ≈ Bs. {{ (totalDeliveryFeesSum * bcvRate).toFixed(2) }}
+        <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-semibold block">
+          ≈ Bs. {{ totalDeliveryFeesBsSum.toFixed(2) }} (tasa de cada pedido)
         </span>
       </div>
 
       <div class="card-adaptive rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-1">
-        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Saldo Disponible en Billeteras</span>
-        <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-mono">
-          ${{ totalWalletBalancesSum.toFixed(2) }}
+        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Deuda Pendiente a Riders</span>
+        <div class="text-2xl font-black font-mono"
+             [class.text-rose-500]="totalDebtUsdSum > 0"
+             [class.text-emerald-500]="totalDebtUsdSum === 0">
+          ${{ totalDebtUsdSum.toFixed(2) }}
         </div>
-        <span class="text-[10px] text-slate-500">Acumulado pendiente de liquidar a riders</span>
+        <span class="text-[10px] text-slate-500 dark:text-slate-400 font-mono block">
+          ≈ Bs. {{ totalDebtBsSum.toFixed(2) }} • Pagado: ${{ totalPaidUsdSum.toFixed(2) }}
+        </span>
       </div>
 
-      <div class="card-adaptive rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-1">
+      <button (click)="activeSubTab.set('withdrawals')"
+              class="text-left card-adaptive rounded-2xl p-4 border border-slate-200 dark:border-slate-800 hover:border-amber-500/40 transition-colors space-y-1 cursor-pointer">
         <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Solicitudes de Retiro</span>
         <div class="text-2xl font-black text-amber-500 font-mono">
           {{ pendingWithdrawalsCount }}
         </div>
-        <span class="text-[10px] text-slate-500">Pendientes de Pago Móvil</span>
-      </div>
+        <span class="text-[10px] text-slate-500">Pendientes de Pago Móvil →</span>
+      </button>
     </div>
 
     <!-- TABLA DE BALANCE Y ENTREGAS POR MOTORIZADO -->
     <div class="card-adaptive rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
       <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-900/50">
         <div>
-          <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Balance y Desempeño por Repartidor</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Auditoría consolidada de pedidos entregados y billetera disponible para retiro.</p>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Control de Deuda y Pagos por Repartidor</h3>
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+              DolarAPI BCV: Bs. {{ bcvRate.toFixed(2) }} / $
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Montos en Bs calculados con la tasa exacta del momento en que se realizó cada pedido.
+          </p>
         </div>
 
-        <!-- Filtro por repartidor -->
-        <div class="flex items-center gap-2">
-          <label class="text-xs font-bold text-slate-500">Filtrar Pedidos:</label>
-          <select [ngModel]="selectedRiderFilter()" (ngModelChange)="selectedRiderFilter.set($event)"
-                  class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold rounded-xl px-3 py-1.5 text-slate-800 dark:text-slate-200 cursor-pointer">
-            <option value="all">Todos los repartidores</option>
-            @for (r of riderReportSummaries; track r.riderId) {
-              <option [value]="r.riderId">{{ r.riderName }} ({{ r.totalDeliveries }} entregas)</option>
-            }
-          </select>
+        <!-- Filtros rápidos -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-[11px] font-bold">
+            <button (click)="reportStatusFilter.set('all')"
+                    class="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                    [class.bg-white]="reportStatusFilter() === 'all'"
+                    [class.dark:bg-slate-700]="reportStatusFilter() === 'all'"
+                    [class.text-slate-900]="reportStatusFilter() === 'all'"
+                    [class.dark:text-white]="reportStatusFilter() === 'all'"
+                    [class.text-slate-500]="reportStatusFilter() !== 'all'">
+              Todos ({{ riderReportSummaries.length }})
+            </button>
+            <button (click)="reportStatusFilter.set('with_deliveries')"
+                    class="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                    [class.bg-white]="reportStatusFilter() === 'with_deliveries'"
+                    [class.dark:bg-slate-700]="reportStatusFilter() === 'with_deliveries'"
+                    [class.text-slate-900]="reportStatusFilter() === 'with_deliveries'"
+                    [class.dark:text-white]="reportStatusFilter() === 'with_deliveries'"
+                    [class.text-slate-500]="reportStatusFilter() !== 'with_deliveries'">
+              Con Entregas ({{ ridersWithDeliveriesCount }})
+            </button>
+            <button (click)="reportStatusFilter.set('unpaid')"
+                    class="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                    [class.bg-rose-500]="reportStatusFilter() === 'unpaid'"
+                    [class.text-white]="reportStatusFilter() === 'unpaid'"
+                    [class.text-slate-500]="reportStatusFilter() !== 'unpaid'">
+              Por Pagar ({{ unpaidRidersCount }})
+            </button>
+            <button (click)="reportStatusFilter.set('paid')"
+                    class="px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                    [class.bg-emerald-500]="reportStatusFilter() === 'paid'"
+                    [class.text-white]="reportStatusFilter() === 'paid'"
+                    [class.text-slate-500]="reportStatusFilter() !== 'paid'">
+              Pagados ({{ paidRidersCount }})
+            </button>
+          </div>
         </div>
       </div>
 
@@ -354,22 +392,24 @@
           <thead>
             <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-800/50 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">
               <th class="p-3.5">Repartidor</th>
-              <th class="p-3.5">Tipo de Flota</th>
+              <th class="p-3.5">Flota</th>
               <th class="p-3.5 text-center">Entregas</th>
               <th class="p-3.5 text-right">Fletes Generados</th>
-              <th class="p-3.5 text-right">Saldo en Billetera (Retiro)</th>
+              <th class="p-3.5 text-right">Ya Pagado</th>
+              <th class="p-3.5 text-right">Deuda Pendiente</th>
+              <th class="p-3.5 text-center">Estado</th>
               <th class="p-3.5 text-center">Acciones</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            @if (riderReportSummaries.length === 0) {
+            @if (filteredRiderReportSummaries.length === 0) {
               <tr>
-                <td colspan="6" class="p-8 text-center text-slate-400">
-                  No hay actividad de entregas registrada para este comercio aún.
+                <td colspan="8" class="p-8 text-center text-slate-400">
+                  No hay repartidores que coincidan con el filtro seleccionado.
                 </td>
               </tr>
             }
-            @for (r of riderReportSummaries; track r.riderId) {
+            @for (r of filteredRiderReportSummaries; track r.riderId) {
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors">
                 <td class="p-3.5">
                   <div class="font-extrabold text-slate-900 dark:text-white">{{ r.riderName }}</div>
@@ -378,7 +418,7 @@
                 <td class="p-3.5">
                   @if (r.isIndependent) {
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                      Red Libre Pídetelo
+                      Red Libre
                     </span>
                   } @else {
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border border-brand-200 dark:border-brand-800">
@@ -391,17 +431,52 @@
                 </td>
                 <td class="p-3.5 text-right font-black font-mono text-brand-600 dark:text-brand-400">
                   ${{ r.totalDeliveryFees.toFixed(2) }}
-                  <span class="text-[10px] block opacity-75 font-normal">≈ Bs. {{ (r.totalDeliveryFees * bcvRate).toFixed(2) }}</span>
+                  <span class="text-[10px] block opacity-75 font-normal">≈ Bs. {{ r.totalDeliveryFeesBs.toFixed(2) }}</span>
                 </td>
-                <td class="p-3.5 text-right font-black font-mono text-emerald-600 dark:text-emerald-400">
-                  ${{ r.walletBalance.toFixed(2) }}
-                  <span class="text-[10px] block opacity-75 font-normal">≈ Bs. {{ (r.walletBalance * bcvRate).toFixed(2) }}</span>
+                <td class="p-3.5 text-right font-bold font-mono text-slate-700 dark:text-slate-300">
+                  ${{ r.totalPaidUsd.toFixed(2) }}
+                  <span class="text-[10px] block opacity-75 font-normal">≈ Bs. {{ r.totalPaidBs.toFixed(2) }}</span>
+                </td>
+                <td class="p-3.5 text-right font-black font-mono"
+                    [class.text-rose-600]="r.debtUsd > 0"
+                    [class.dark:text-rose-400]="r.debtUsd > 0"
+                    [class.text-emerald-600]="r.debtUsd === 0"
+                    [class.dark:text-emerald-400]="r.debtUsd === 0">
+                  ${{ r.debtUsd.toFixed(2) }}
+                  <span class="text-[10px] block opacity-80 font-normal">≈ Bs. {{ r.debtBs.toFixed(2) }}</span>
                 </td>
                 <td class="p-3.5 text-center">
-                  <button (click)="selectedRiderFilter.set(r.riderId)"
-                          class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-[11px] transition-colors cursor-pointer">
-                    Ver Entregas
-                  </button>
+                  @if (r.paymentStatus === 'paid') {
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                      Pagado ✓
+                    </span>
+                  } @else if (r.paymentStatus === 'partial') {
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
+                      Abono Parcial
+                    </span>
+                  } @else if (r.paymentStatus === 'unpaid') {
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-400 border border-rose-200 dark:border-rose-800">
+                      Por Pagar
+                    </span>
+                  } @else {
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                      Sin entregas
+                    </span>
+                  }
+                </td>
+                <td class="p-3.5 text-center">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button (click)="openRiderDeliveriesModal(r)"
+                            class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-[11px] transition-colors cursor-pointer">
+                      Ver Entregas
+                    </button>
+                    @if (r.debtUsd > 0.009) {
+                      <button (click)="openDirectPayModal(r)"
+                              class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition-colors cursor-pointer">
+                        Pagar
+                      </button>
+                    }
+                  </div>
                 </td>
               </tr>
             }
@@ -412,16 +487,27 @@
 
     <!-- AUDITORÍA DETALLADA DE PEDIDOS ENTREGADOS -->
     <div class="card-adaptive rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-900/50">
         <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">
           Historial Cronológico de Pedidos Entregados ({{ filteredDeliveredOrders.length }})
         </h3>
-        @if (selectedRiderFilter() !== 'all') {
-          <button (click)="selectedRiderFilter.set('all')"
-                  class="text-xs font-bold text-brand-600 hover:underline cursor-pointer">
-            ✕ Quitar filtro
-          </button>
-        }
+        <div class="flex items-center gap-2">
+          <select [ngModel]="selectedRiderFilter()" (ngModelChange)="selectedRiderFilter.set($event)"
+                  class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold rounded-xl px-3 py-1.5 text-slate-800 dark:text-slate-200 cursor-pointer">
+            <option value="all">Todos los repartidores</option>
+            @for (r of riderReportSummaries; track r.riderId) {
+              @if (r.totalDeliveries > 0) {
+                <option [value]="r.riderId">{{ r.riderName }} ({{ r.totalDeliveries }} entregas)</option>
+              }
+            }
+          </select>
+          @if (selectedRiderFilter() !== 'all') {
+            <button (click)="selectedRiderFilter.set('all')"
+                    class="text-xs font-bold text-brand-600 hover:underline cursor-pointer">
+              ✕ Quitar filtro
+            </button>
+          }
+        </div>
       </div>
 
       <div class="overflow-x-auto">
@@ -462,7 +548,9 @@
                 </td>
                 <td class="p-3.5 text-right font-black font-mono text-emerald-600 dark:text-emerald-400">
                   ${{ (o.deliveryFee || 0).toFixed(2) }}
-                  <span class="text-[10px] block opacity-75 font-normal">≈ Bs. {{ ((o.deliveryFee || 0) * bcvRate).toFixed(2) }}</span>
+                  <span class="text-[10px] block opacity-75 font-normal">
+                    ≈ Bs. {{ getOrderFeeBs(o).toFixed(2) }} (tasa {{ getOrderRate(o).toFixed(2) }})
+                  </span>
                 </td>
                 <td class="p-3.5 text-center">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border border-emerald-200">
@@ -552,7 +640,7 @@
                 <span>Corte de Liquidación de Flota ({{ pendingScheduledPayouts.length }} repartidores con saldo)</span>
               </h4>
               <p class="text-xs text-blue-800/80 dark:text-blue-300/80 mt-0.5">
-                Total acumulado por entregas realizadas: <strong class="font-mono font-black">${{ totalDeliveryFeesSum.toFixed(2) }} (≈ Bs. {{ (totalDeliveryFeesSum * bcvRate).toFixed(2) }})</strong>
+                Deuda pendiente por entregas: <strong class="font-mono font-black">${{ totalDebtUsdSum.toFixed(2) }} (≈ Bs. {{ totalDebtBsSum.toFixed(2) }})</strong>
               </p>
             </div>
             <span class="text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-blue-100 dark:bg-blue-900/40 px-3 py-1 rounded-lg">
@@ -567,13 +655,23 @@
                 <div class="flex items-center justify-between">
                   <div class="font-bold text-xs text-slate-900 dark:text-white truncate max-w-[160px]">{{ r.riderName }}</div>
                   <span class="font-mono font-black text-xs text-emerald-600 dark:text-emerald-400">
-                    ${{ r.totalDeliveryFees.toFixed(2) }}
+                    ${{ r.debtUsd.toFixed(2) }}
                   </span>
                 </div>
                 <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono space-y-0.5">
                   <div>📞 Tel: {{ r.riderPhone }}</div>
                   <div>📦 Entregas: {{ r.totalDeliveries }} pedidos</div>
-                  <div>≈ Bs. {{ (r.totalDeliveryFees * bcvRate).toFixed(2) }}</div>
+                  <div>≈ Bs. {{ r.debtBs.toFixed(2) }} (histórico)</div>
+                </div>
+                <div class="flex items-center gap-1.5 pt-1">
+                  <button (click)="openRiderDeliveriesModal(r)"
+                          class="flex-1 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer">
+                    Ver Entregas
+                  </button>
+                  <button (click)="openDirectPayModal(r)"
+                          class="flex-1 py-1.5 rounded-lg text-[11px] font-black bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
+                    Pagar
+                  </button>
                 </div>
               </div>
             }
@@ -752,6 +850,164 @@
                   [disabled]="!paymentRefCodeInput().trim()"
                   class="px-4 py-2 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs disabled:opacity-50 cursor-pointer">
             Confirmar y Marcar Pagado ✓
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: VER ENTREGAS DE REPARTIDOR -->
+  @if (selectedRiderForModal(); as r) {
+    <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-start justify-between gap-3 flex-shrink-0">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-base font-black text-slate-900 dark:text-white">{{ r.riderName }}</h3>
+              @if (r.paymentStatus === 'paid') {
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Pagado ✓</span>
+              } @else if (r.paymentStatus === 'unpaid' || r.paymentStatus === 'partial') {
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500/15 text-rose-700 dark:text-rose-400">Deuda: ${{ r.debtUsd.toFixed(2) }}</span>
+              }
+            </div>
+            <p class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5">
+              {{ r.riderPhone }} • Placa {{ r.vehiclePlate }} • {{ r.isIndependent ? 'Red Libre Pídetelo' : 'Flota Propia' }}
+            </p>
+          </div>
+          <button (click)="closeRiderDeliveriesModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer text-lg">✕</button>
+        </div>
+
+        <!-- Resumen de deuda y pagos -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 flex-shrink-0">
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Entregas</div>
+            <div class="text-lg font-black font-mono text-slate-900 dark:text-white">{{ r.totalDeliveries }}</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Fletes Totales</div>
+            <div class="text-lg font-black font-mono text-brand-600 dark:text-brand-400">${{ r.totalDeliveryFees.toFixed(2) }}</div>
+            <div class="text-[10px] font-mono text-slate-500">Bs. {{ r.totalDeliveryFeesBs.toFixed(2) }}</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Ya Pagado</div>
+            <div class="text-lg font-black font-mono text-slate-700 dark:text-slate-200">${{ r.totalPaidUsd.toFixed(2) }}</div>
+            <div class="text-[10px] font-mono text-slate-500">Bs. {{ r.totalPaidBs.toFixed(2) }}</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Deuda Pendiente</div>
+            <div class="text-lg font-black font-mono" [class.text-rose-600]="r.debtUsd > 0" [class.text-emerald-600]="r.debtUsd === 0">
+              ${{ r.debtUsd.toFixed(2) }}
+            </div>
+            <div class="text-[10px] font-mono text-slate-500">Bs. {{ r.debtBs.toFixed(2) }}</div>
+          </div>
+        </div>
+
+        <!-- Lista de entregas -->
+        <div class="overflow-y-auto flex-1 rounded-2xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+              <tr>
+                <th class="p-3"># Pedido</th>
+                <th class="p-3">Fecha / Hora</th>
+                <th class="p-3">Cliente / Destino</th>
+                <th class="p-3 text-right">Flete ($)</th>
+                <th class="p-3 text-right">Tasa Pedido</th>
+                <th class="p-3 text-right">Flete (Bs.)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              @if (r.deliveredOrders.length === 0) {
+                <tr>
+                  <td colspan="6" class="p-8 text-center text-slate-400">
+                    Este repartidor aún no tiene entregas finalizadas en este comercio.
+                  </td>
+                </tr>
+              }
+              @for (o of r.deliveredOrders; track o.id) {
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                  <td class="p-3 font-mono font-black text-brand-600 dark:text-brand-400">{{ o.orderNumber }}</td>
+                  <td class="p-3 text-slate-600 dark:text-slate-400 whitespace-nowrap">{{ o.createdAt | date:'dd/MM/yy, h:mm a' }}</td>
+                  <td class="p-3">
+                    <div class="font-bold text-slate-900 dark:text-white">{{ o.customer?.name || 'Cliente' }}</div>
+                    <div class="text-[10px] text-slate-400 truncate max-w-[200px]">{{ o.customer?.address || 'Entrega' }}</div>
+                  </td>
+                  <td class="p-3 text-right font-mono font-bold text-slate-900 dark:text-white">${{ (o.deliveryFee || 0).toFixed(2) }}</td>
+                  <td class="p-3 text-right font-mono text-slate-500 dark:text-slate-400">Bs. {{ getOrderRate(o).toFixed(2) }}</td>
+                  <td class="p-3 text-right font-mono font-black text-emerald-600 dark:text-emerald-400">Bs. {{ getOrderFeeBs(o).toFixed(2) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex-shrink-0">
+          @if (r.debtUsd > 0.009) {
+            <button (click)="openDirectPayModal(r)"
+                    class="px-4 py-2 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer">
+              Registrar Pago (${{ r.debtUsd.toFixed(2) }})
+            </button>
+          }
+          <button (click)="closeRiderDeliveriesModal()"
+                  class="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl cursor-pointer">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- MODAL: REGISTRAR PAGO DIRECTO A REPARTIDOR -->
+  @if (selectedRiderForDirectPay(); as r) {
+    <div class="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full max-h-[88vh] overflow-hidden flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+        <div class="flex items-center justify-between flex-shrink-0">
+          <h3 class="text-base font-black text-slate-900 dark:text-white">Registrar Pago a Repartidor</h3>
+          <button (click)="closeDirectPayModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">✕</button>
+        </div>
+
+        <div class="overflow-y-auto flex-1 space-y-3.5">
+          <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+            <div class="font-extrabold text-sm text-slate-900 dark:text-white">{{ r.riderName }}</div>
+            <div>Teléfono: <strong class="font-mono">{{ r.riderPhone }}</strong></div>
+            <div>Deuda histórica: <strong class="font-mono text-rose-600 dark:text-rose-400">${{ r.debtUsd.toFixed(2) }}</strong> (Bs. {{ r.debtBs.toFixed(2) }})</div>
+            <div class="text-[11px] text-slate-500">Ref. DolarAPI actual: Bs. {{ (r.debtUsd * bcvRate).toFixed(2) }} (tasa {{ bcvRate.toFixed(2) }})</div>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Monto Pagado ($ USD):</label>
+            <input type="number" step="0.01" min="0.01"
+                   [ngModel]="directPayAmountInput()"
+                   (ngModelChange)="directPayAmountInput.set(+$event)"
+                   class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none" />
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Número de Referencia (Pago Móvil / Transferencia):</label>
+            <input type="text"
+                   [ngModel]="directPayRefInput()"
+                   (ngModelChange)="directPayRefInput.set($event)"
+                   placeholder="Ej: 042188912"
+                   class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none" />
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Nota (opcional):</label>
+            <input type="text"
+                   [ngModel]="directPayNotesInput()"
+                   (ngModelChange)="directPayNotesInput.set($event)"
+                   class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex-shrink-0">
+          <button (click)="closeDirectPayModal()"
+                  class="px-4 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer">
+            Cancelar
+          </button>
+          <button (click)="confirmDirectPay()"
+                  [disabled]="!directPayRefInput().trim() || directPayAmountInput() <= 0"
+                  class="px-4 py-2 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl disabled:opacity-50 cursor-pointer">
+            Confirmar Pago ✓
           </button>
         </div>
       </div>

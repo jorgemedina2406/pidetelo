@@ -437,6 +437,56 @@ export class SupabaseService {
     }
   }
 
+  async createAndCompleteRiderPayout(params: {
+    tenantId: string;
+    merchantName: string;
+    riderId: string;
+    riderName: string;
+    riderPhone: string;
+    amount: number;
+    amountBs: number;
+    referenceCode: string;
+    notes?: string;
+  }): Promise<boolean> {
+    if (!this.client) return false;
+    try {
+      const now = new Date().toISOString();
+      const { data: inserted, error: insertErr } = await this.client
+        .from('rider_withdrawals')
+        .insert({
+          rider_id: params.riderId,
+          rider_name: params.riderName || 'Repartidor',
+          rider_phone: params.riderPhone || '',
+          tenant_id: params.tenantId,
+          merchant_name: params.merchantName || 'Comercio',
+          amount: Number(params.amount.toFixed(2)),
+          currency: 'USD',
+          amount_bs: Number(params.amountBs.toFixed(2)),
+          account_type: 'pago_movil',
+          payment_account: {},
+          status: 'pending',
+          notes: params.notes || 'Pago directo registrado desde panel de comercio',
+          requested_at: now
+        })
+        .select('id')
+        .single();
+
+      if (insertErr || !inserted?.id) {
+        console.error('[SupabaseService] createAndCompleteRiderPayout insert error:', insertErr);
+        return false;
+      }
+
+      return await this.processRiderWithdrawal(
+        inserted.id,
+        'completed',
+        params.referenceCode
+      );
+    } catch (e) {
+      console.error('[SupabaseService] Error in createAndCompleteRiderPayout:', e);
+      return false;
+    }
+  }
+
   subscribeToRiderWithdrawals(tenantId: string, onChange: (payload: any) => void) {
     if (!this.client) return null;
     try {

@@ -292,7 +292,7 @@
     <!-- ================= TAB 3: FLOTA DE REPARTIDORES ================= -->
     @if (activeTab() === 'riders') {
     <app-merchant-riders-tab [riders]="ownFleetRiders()" [networkRiders]="networkRiders()" [orders]="orders()"
-      [withdrawals]="riderWithdrawals()" [bcvRate]="currentTenant().currencySettings?.exchangeRate || 45.50"
+      [withdrawals]="riderWithdrawals()" [bcvRate]="liveDolarApiRate() || currentTenant().currencySettings?.exchangeRate || 45.50"
       [payoutPolicy]="currentTenant().riderPayoutPolicy || currentTenant().rider_payout_policy"
       [tenantId]="currentTenant().id"
       [selectedBranchName]="selectedBranch()?.name" (newRider)="openNewRiderModal()" (deleteRider)="deleteRider($event)"
@@ -300,7 +300,8 @@
       (openPolicyConfig)="isPayoutPolicyModalOpen.set(true)"
       (updatePayoutPolicy)="handleUpdatePayoutPolicy($event)"
       (sendEmailReminder)="handleSendEmailReminder($event)"
-      (processWithdrawal)="handleProcessWithdrawal($event)">
+      (processWithdrawal)="handleProcessWithdrawal($event)"
+      (registerDirectPayout)="handleRegisterDirectPayout($event)">
     </app-merchant-riders-tab>
     }
 

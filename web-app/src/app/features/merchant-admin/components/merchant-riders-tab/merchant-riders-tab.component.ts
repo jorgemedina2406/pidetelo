@@ -15,6 +15,13 @@ export interface RiderReportSummary {
   isIndependent: boolean;
   totalDeliveries: number;
   totalDeliveryFees: number;
+  totalDeliveryFeesBs: number;
+  totalPaidUsd: number;
+  totalPaidBs: number;
+  pendingWithdrawalsUsd: number;
+  debtUsd: number;
+  debtBs: number;
+  paymentStatus: 'none' | 'paid' | 'partial' | 'unpaid';
   walletBalance: number;
   deliveredOrders: any[];
 }
@@ -57,9 +64,24 @@ export class MerchantRidersTabComponent {
     referenceCode?: string;
     rejectionReason?: string;
   }>();
+  @Output() registerDirectPayout = new EventEmitter<{
+    riderId: string;
+    riderName: string;
+    riderPhone: string;
+    amount: number;
+    amountBs: number;
+    referenceCode: string;
+    notes?: string;
+  }>();
 
   readonly activeSubTab = signal<'fleet' | 'network' | 'deliveries_report' | 'withdrawals'>('fleet');
   readonly selectedRiderFilter = signal<string>('all');
+  readonly reportStatusFilter = signal<'all' | 'with_deliveries' | 'unpaid' | 'paid'>('all');
+  readonly selectedRiderForModal = signal<RiderReportSummary | null>(null);
+  readonly selectedRiderForDirectPay = signal<RiderReportSummary | null>(null);
+  readonly directPayAmountInput = signal<number>(0);
+  readonly directPayRefInput = signal<string>('');
+  readonly directPayNotesInput = signal<string>('');
   readonly selectedWithdrawalForPay = signal<RiderWithdrawal | null>(null);
   readonly paymentRefCodeInput = signal<string>('');
   readonly isRejectModalOpen = signal(false);
@@ -89,6 +111,17 @@ export class MerchantRidersTabComponent {
     return (this.orders || []).filter(o => o.status === 'delivered' && o.driverId);
   }
 
+  getOrderRate(o: any): number {
+    const r = Number(o?.exchangeRate);
+    return r > 0 ? r : this.bcvRate;
+  }
+
+  getOrderFeeBs(o: any): number {
+    const frozenBs = Number(o?.deliveryFeeBs);
+    if (frozenBs > 0) return Number(frozenBs.toFixed(2));
+    return Number(((Number(o?.deliveryFee) || 0) * this.getOrderRate(o)).toFixed(2));
+  }
+
   get riderReportSummaries(): RiderReportSummary[] {
     const map = new Map<string, RiderReportSummary>();
 
@@ -105,13 +138,20 @@ export class MerchantRidersTabComponent {
           isIndependent: !!r.isIndependent,
           totalDeliveries: 0,
           totalDeliveryFees: 0,
+          totalDeliveryFeesBs: 0,
+          totalPaidUsd: 0,
+          totalPaidBs: 0,
+          pendingWithdrawalsUsd: 0,
+          debtUsd: 0,
+          debtBs: 0,
+          paymentStatus: 'none',
           walletBalance: r.walletBalance || 0,
           deliveredOrders: []
         });
       }
     });
 
-    // 2. Asociar órdenes entregadas
+    // 2. Asociar órdenes entregadas (usando tasa y monto histórico de cada pedido)
     this.deliveredOrders.forEach(o => {
       const dId = o.driverId;
       if (!dId) return;
@@ -127,6 +167,13 @@ export class MerchantRidersTabComponent {
           isIndependent: true,
           totalDeliveries: 0,
           totalDeliveryFees: 0,
+          totalDeliveryFeesBs: 0,
+          totalPaidUsd: 0,
+          totalPaidBs: 0,
+          pendingWithdrawalsUsd: 0,
+          debtUsd: 0,
+          debtBs: 0,
+          paymentStatus: 'none',
           walletBalance: 0,
           deliveredOrders: []
         };
@@ -134,11 +181,102 @@ export class MerchantRidersTabComponent {
       }
 
       entry.totalDeliveries += 1;
-      entry.totalDeliveryFees += Number(o.deliveryFee || 0);
+      entry.totalDeliveryFees = Number((entry.totalDeliveryFees + Number(o.deliveryFee || 0)).toFixed(2));
+      entry.totalDeliveryFeesBs = Number((entry.totalDeliveryFeesBs + this.getOrderFeeBs(o)).toFixed(2));
       entry.deliveredOrders.push(o);
     });
 
-    return Array.from(map.values()).sort((a, b) => b.totalDeliveries - a.totalDeliveries);
+    // 3. Asociar pagos completados y solicitudes pendientes por este comercio
+    (this.withdrawals || []).forEach(w => {
+      if (!w.riderId) return;
+      let entry = map.get(w.riderId);
+      if (!entry) {
+        entry = {
+          riderId: w.riderId,
+          riderName: w.riderName || 'Repartidor',
+          riderPhone: w.riderPhone || 'N/D',
+          vehiclePlate: 'S/P',
+          vehicleType: 'moto',
+          isIndependent: true,
+          totalDeliveries: 0,
+          totalDeliveryFees: 0,
+          totalDeliveryFeesBs: 0,
+          totalPaidUsd: 0,
+          totalPaidBs: 0,
+          pendingWithdrawalsUsd: 0,
+          debtUsd: 0,
+          debtBs: 0,
+          paymentStatus: 'none',
+          walletBalance: 0,
+          deliveredOrders: []
+        };
+        map.set(w.riderId, entry);
+      }
+
+      if (w.status === 'completed') {
+        const amt = Number(w.amount || 0);
+        const amtBs = Number(w.amountBs) > 0 ? Number(w.amountBs) : Number((amt * this.bcvRate).toFixed(2));
+        entry.totalPaidUsd = Number((entry.totalPaidUsd + amt).toFixed(2));
+        entry.totalPaidBs = Number((entry.totalPaidBs + amtBs).toFixed(2));
+      } else if (w.status === 'pending') {
+        entry.pendingWithdrawalsUsd = Number((entry.pendingWithdrawalsUsd + Number(w.amount || 0)).toFixed(2));
+      }
+    });
+
+    // 4. Calcular deuda pendiente y estado de pago
+    map.forEach(entry => {
+      entry.debtUsd = Number(Math.max(0, entry.totalDeliveryFees - entry.totalPaidUsd).toFixed(2));
+      if (entry.debtUsd <= 0.009) {
+        entry.debtUsd = 0;
+        entry.debtBs = 0;
+      } else if (entry.totalPaidUsd <= 0) {
+        entry.debtBs = entry.totalDeliveryFeesBs;
+      } else {
+        const diffBs = Number((entry.totalDeliveryFeesBs - entry.totalPaidBs).toFixed(2));
+        entry.debtBs = diffBs > 0 ? diffBs : Number((entry.debtUsd * this.bcvRate).toFixed(2));
+      }
+
+      if (entry.totalDeliveries === 0 && entry.totalPaidUsd === 0) {
+        entry.paymentStatus = 'none';
+      } else if (entry.debtUsd <= 0.009) {
+        entry.paymentStatus = 'paid';
+      } else if (entry.totalPaidUsd > 0) {
+        entry.paymentStatus = 'partial';
+      } else {
+        entry.paymentStatus = 'unpaid';
+      }
+    });
+
+    return Array.from(map.values()).sort((a, b) => {
+      if (b.debtUsd !== a.debtUsd) return b.debtUsd - a.debtUsd;
+      return b.totalDeliveries - a.totalDeliveries;
+    });
+  }
+
+  get filteredRiderReportSummaries(): RiderReportSummary[] {
+    const list = this.riderReportSummaries;
+    switch (this.reportStatusFilter()) {
+      case 'with_deliveries':
+        return list.filter(r => r.totalDeliveries > 0 || r.totalPaidUsd > 0);
+      case 'unpaid':
+        return list.filter(r => r.debtUsd > 0.009);
+      case 'paid':
+        return list.filter(r => r.paymentStatus === 'paid');
+      default:
+        return list;
+    }
+  }
+
+  get ridersWithDeliveriesCount(): number {
+    return this.riderReportSummaries.filter(r => r.totalDeliveries > 0 || r.totalPaidUsd > 0).length;
+  }
+
+  get unpaidRidersCount(): number {
+    return this.riderReportSummaries.filter(r => r.debtUsd > 0.009).length;
+  }
+
+  get paidRidersCount(): number {
+    return this.riderReportSummaries.filter(r => r.paymentStatus === 'paid').length;
   }
 
   get filteredDeliveredOrders(): any[] {
@@ -150,11 +288,74 @@ export class MerchantRidersTabComponent {
   }
 
   get totalDeliveryFeesSum(): number {
-    return this.deliveredOrders.reduce((acc, o) => acc + (Number(o.deliveryFee) || 0), 0);
+    return Number(this.deliveredOrders.reduce((acc, o) => acc + (Number(o.deliveryFee) || 0), 0).toFixed(2));
+  }
+
+  get totalDeliveryFeesBsSum(): number {
+    return Number(this.deliveredOrders.reduce((acc, o) => acc + this.getOrderFeeBs(o), 0).toFixed(2));
+  }
+
+  get totalPaidUsdSum(): number {
+    return Number(this.riderReportSummaries.reduce((acc, r) => acc + (r.totalPaidUsd || 0), 0).toFixed(2));
+  }
+
+  get totalDebtUsdSum(): number {
+    return Number(this.riderReportSummaries.reduce((acc, r) => acc + (r.debtUsd || 0), 0).toFixed(2));
+  }
+
+  get totalDebtBsSum(): number {
+    return Number(this.riderReportSummaries.reduce((acc, r) => acc + (r.debtBs || 0), 0).toFixed(2));
   }
 
   get totalWalletBalancesSum(): number {
-    return this.riderReportSummaries.reduce((acc, r) => acc + (r.walletBalance || 0), 0);
+    return this.totalDebtUsdSum;
+  }
+
+  openRiderDeliveriesModal(r: RiderReportSummary): void {
+    this.selectedRiderForModal.set(r);
+  }
+
+  closeRiderDeliveriesModal(): void {
+    this.selectedRiderForModal.set(null);
+  }
+
+  openDirectPayModal(r: RiderReportSummary): void {
+    this.selectedRiderForDirectPay.set(r);
+    this.directPayAmountInput.set(r.debtUsd);
+    this.directPayRefInput.set('');
+    this.directPayNotesInput.set(`Liquidación de ${r.totalDeliveries} entrega(s)`);
+  }
+
+  closeDirectPayModal(): void {
+    this.selectedRiderForDirectPay.set(null);
+    this.directPayAmountInput.set(0);
+    this.directPayRefInput.set('');
+    this.directPayNotesInput.set('');
+  }
+
+  confirmDirectPay(): void {
+    const r = this.selectedRiderForDirectPay();
+    const ref = this.directPayRefInput().trim();
+    const amount = Number(this.directPayAmountInput() || 0);
+    if (!r || !ref || amount <= 0) return;
+
+    const amountBs = amount >= r.debtUsd && r.debtBs > 0
+      ? r.debtBs
+      : Number((amount * this.bcvRate).toFixed(2));
+
+    this.registerDirectPayout.emit({
+      riderId: r.riderId,
+      riderName: r.riderName,
+      riderPhone: r.riderPhone,
+      amount: Number(amount.toFixed(2)),
+      amountBs,
+      referenceCode: ref,
+      notes: this.directPayNotesInput().trim() || undefined
+    });
+    this.closeDirectPayModal();
+    if (this.selectedRiderForModal()?.riderId === r.riderId) {
+      this.closeRiderDeliveriesModal();
+    }
   }
 
   openPayModal(w: RiderWithdrawal): void {
@@ -315,7 +516,7 @@ export class MerchantRidersTabComponent {
   }
 
   get pendingScheduledPayouts(): RiderReportSummary[] {
-    return this.riderReportSummaries.filter(r => r.totalDeliveryFees > 0);
+    return this.riderReportSummaries.filter(r => r.debtUsd > 0.009);
   }
 
   triggerSendEmailReminder(): void {
@@ -327,15 +528,15 @@ export class MerchantRidersTabComponent {
       policy: this.payoutPolicy,
       date: new Date().toISOString(),
       ridersCount: this.pendingScheduledPayouts.length,
-      totalAmountUsd: this.totalDeliveryFeesSum,
-      totalAmountBs: Number((this.totalDeliveryFeesSum * this.bcvRate).toFixed(2)),
+      totalAmountUsd: this.totalDebtUsdSum,
+      totalAmountBs: this.totalDebtBsSum,
       riders: this.pendingScheduledPayouts.map(r => ({
         riderId: r.riderId,
         riderName: r.riderName,
         phone: r.riderPhone,
         totalDeliveries: r.totalDeliveries,
-        amountUsd: r.totalDeliveryFees,
-        amountBs: Number((r.totalDeliveryFees * this.bcvRate).toFixed(2))
+        amountUsd: r.debtUsd,
+        amountBs: r.debtBs
       }))
     };
 
