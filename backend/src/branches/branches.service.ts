@@ -291,23 +291,11 @@ export class BranchesService {
     ];
 
     const deliveryTiers = branch.delivery_tiers ?? meta.delivery_tiers ?? meta.deliveryTiers ?? tenant.delivery_tiers ?? defaultDeliveryTiers;
+    const acceptedPaymentMethods = branch.accepted_payment_methods ?? meta.accepted_payment_methods ?? meta.acceptedPaymentMethods ?? tenant.accepted_payment_methods ?? tenant.acceptedPaymentMethods ?? [];
+
     const rawCreds = Array.isArray(branch.branch_payment_credentials)
       ? branch.branch_payment_credentials[0]
       : (branch.branch_payment_credentials || branch.payment_credentials || branch.paymentCredentials || meta.payment_credentials || meta.paymentCredentials || null);
-
-    let acceptedPaymentMethods: string[] = branch.accepted_payment_methods ?? meta.accepted_payment_methods ?? meta.acceptedPaymentMethods ?? tenant.accepted_payment_methods ?? tenant.acceptedPaymentMethods ?? [];
-    if (!Array.isArray(acceptedPaymentMethods)) acceptedPaymentMethods = [];
-    if (acceptedPaymentMethods.length === 0 && rawCreds) {
-      const inferred: string[] = [];
-      const pmCred = rawCreds.pago_movil || {};
-      const zCred = rawCreds.zelle || {};
-      const hasPm = (pmCred.enabled === true || Boolean(rawCreds.pagoMovilPhone || pmCred.phone)) &&
-        Boolean(pmCred.bank_name || rawCreds.pagoMovilBank || rawCreds.pago_movil_bank);
-      if (hasPm) inferred.push('mobile_transfer');
-      if (rawCreds.cash_usd?.enabled === true) inferred.push('cash_usd');
-      if (zCred.enabled === true && Boolean(zCred.email || rawCreds.zelleEmail || rawCreds.zelle_email)) inferred.push('zelle');
-      if (inferred.length > 0) acceptedPaymentMethods = inferred;
-    }
 
     const pm = rawCreds?.pago_movil || {};
     const zelle = rawCreds?.zelle || {};
@@ -737,6 +725,9 @@ export class BranchesService {
     if (metaToSave.base_currency !== undefined) updateData.base_currency = metaToSave.base_currency;
     if (metaToSave.display_mode !== undefined) updateData.display_mode = metaToSave.display_mode;
     if (metaToSave.currency_settings !== undefined) updateData.currency_settings = metaToSave.currency_settings;
+    if (metaToSave.accepted_payment_methods !== undefined) {
+      updateData.accepted_payment_methods = metaToSave.accepted_payment_methods;
+    }
 
     if (branchPayload.openTime || branchPayload.closeTime || branchPayload.businessHours || branchPayload.business_hours || branchPayload.scheduleDays) {
       const bh = branchPayload.businessHours || branchPayload.business_hours || {};

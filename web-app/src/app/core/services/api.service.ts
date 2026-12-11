@@ -2685,25 +2685,7 @@ export class ApiService {
       acceptedPaymentMethods = [];
     }
 
-    const rawCredsObj = Array.isArray(r.branch_payment_credentials)
-      ? r.branch_payment_credentials[0]
-      : (r.branch_payment_credentials || r.payment_credentials || r.paymentCredentials);
-    const paymentCredentials = this.mapPaymentCredentials(rawCredsObj);
-    if (acceptedPaymentMethods.length === 0 && rawCredsObj) {
-      const inferred: string[] = [];
-      if ((rawCredsObj.pago_movil?.enabled === true || Boolean(paymentCredentials.pagoMovilPhone)) && Boolean(paymentCredentials.pagoMovilBank)) {
-        inferred.push('mobile_transfer');
-      }
-      if (rawCredsObj.cash_usd?.enabled === true) {
-        inferred.push('cash_usd');
-      }
-      if (rawCredsObj.zelle?.enabled === true && Boolean(paymentCredentials.zelleEmail)) {
-        inferred.push('zelle');
-      }
-      if (inferred.length > 0) {
-        acceptedPaymentMethods = inferred;
-      }
-    }
+    const paymentCredentials = this.mapPaymentCredentials(r.branch_payment_credentials || r.payment_credentials || r.paymentCredentials);
     
     let hasValidPaymentMethods = r.has_valid_payment_methods ?? r.hasValidPaymentMethods;
     if (hasValidPaymentMethods === undefined) {

@@ -157,30 +157,46 @@ export class CouponsService {
       const isUuid = (val?: string) => Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
       const supabaseTenantId = isUuid(newCoupon.tenant_id) ? newCoupon.tenant_id : null;
 
-      const { data } = await this.supabase.getClient()
+      const corePayload = {
+        id: newCoupon.id,
+        tenant_id: supabaseTenantId,
+        code: newCoupon.code,
+        description: newCoupon.description,
+        discount_type: newCoupon.discount_type,
+        discount_value: newCoupon.discount_value,
+        min_order_amount: newCoupon.min_order_amount,
+        max_discount: newCoupon.max_discount,
+        usage_limit: newCoupon.usage_limit,
+        times_used: 0,
+        is_active: newCoupon.is_active,
+        expires_at: newCoupon.expires_at,
+        created_at: newCoupon.created_at,
+        updated_at: newCoupon.updated_at
+      };
+
+      const { data, error } = await this.supabase.getClient()
         .from('coupons')
         .insert({
-          id: newCoupon.id,
-          tenant_id: supabaseTenantId,
-          code: newCoupon.code,
-          description: newCoupon.description,
-          discount_type: newCoupon.discount_type,
-          discount_value: newCoupon.discount_value,
-          min_order_amount: newCoupon.min_order_amount,
-          max_discount: newCoupon.max_discount,
-          usage_limit: newCoupon.usage_limit,
-          times_used: 0,
-          is_active: newCoupon.is_active,
+          ...corePayload,
           is_global: newCoupon.is_global,
           target_condition: newCoupon.target_condition,
-          expires_at: newCoupon.expires_at,
-          created_at: newCoupon.created_at,
-          updated_at: newCoupon.updated_at
         })
         .select()
         .maybeSingle();
 
-      if (data) {
+      if (error) {
+        console.warn('[CouponsService] Supabase insert warning, retrying with core columns:', error.message);
+        const { data: retryData, error: retryErr } = await this.supabase.getClient()
+          .from('coupons')
+          .insert(corePayload)
+          .select()
+          .maybeSingle();
+        if (retryErr) {
+          console.error('[CouponsService] Supabase core insert failed:', retryErr.message);
+        } else if (retryData) {
+          newCoupon.id = retryData.id;
+        }
+      } else if (data) {
         newCoupon.id = data.id;
       }
     } catch (e) {

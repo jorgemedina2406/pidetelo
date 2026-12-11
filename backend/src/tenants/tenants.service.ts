@@ -360,21 +360,8 @@ export class TenantsService {
 
       enrichedBranches = t.branches.map((b: any) => {
         const bm = branchMeta[b.id] || {};
-        const bCredsRaw = b.branch_payment_credentials || b.payment_credentials || b.paymentCredentials || bm.payment_credentials || bm.paymentCredentials || {};
-        const bCreds = Array.isArray(bCredsRaw) ? (bCredsRaw[0] || {}) : bCredsRaw;
-        let bPaymentMethods: string[] = b.accepted_payment_methods ?? bm.accepted_payment_methods ?? bm.acceptedPaymentMethods ?? acceptedPaymentMethods;
-        if (!Array.isArray(bPaymentMethods)) bPaymentMethods = [];
-        if (bPaymentMethods.length === 0 && bCreds) {
-          const inferred: string[] = [];
-          const pmCred = bCreds.pago_movil || {};
-          const zCred = bCreds.zelle || {};
-          const hasPm = (pmCred.enabled === true || Boolean(bCreds.pagoMovilPhone || pmCred.phone)) &&
-            Boolean(pmCred.bank_name || bCreds.pagoMovilBank || bCreds.pago_movil_bank);
-          if (hasPm) inferred.push('mobile_transfer');
-          if (bCreds.cash_usd?.enabled === true) inferred.push('cash_usd');
-          if (zCred.enabled === true && Boolean(zCred.email || bCreds.zelleEmail || bCreds.zelle_email)) inferred.push('zelle');
-          if (inferred.length > 0) bPaymentMethods = inferred;
-        }
+        const bPaymentMethods = b.accepted_payment_methods ?? bm.accepted_payment_methods ?? bm.acceptedPaymentMethods ?? acceptedPaymentMethods;
+        const bCreds = b.branch_payment_credentials || b.payment_credentials || b.paymentCredentials || bm.payment_credentials || bm.paymentCredentials || {};
         const bHasValidPayment = this.hasValidPaymentMethods({
           ...b,
           accepted_payment_methods: bPaymentMethods,
