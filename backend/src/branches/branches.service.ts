@@ -291,11 +291,23 @@ export class BranchesService {
     ];
 
     const deliveryTiers = branch.delivery_tiers ?? meta.delivery_tiers ?? meta.deliveryTiers ?? tenant.delivery_tiers ?? defaultDeliveryTiers;
-    const acceptedPaymentMethods = branch.accepted_payment_methods ?? meta.accepted_payment_methods ?? meta.acceptedPaymentMethods ?? tenant.accepted_payment_methods ?? tenant.acceptedPaymentMethods ?? [];
-
     const rawCreds = Array.isArray(branch.branch_payment_credentials)
       ? branch.branch_payment_credentials[0]
       : (branch.branch_payment_credentials || branch.payment_credentials || branch.paymentCredentials || meta.payment_credentials || meta.paymentCredentials || null);
+
+    let acceptedPaymentMethods: string[] = branch.accepted_payment_methods ?? meta.accepted_payment_methods ?? meta.acceptedPaymentMethods ?? tenant.accepted_payment_methods ?? tenant.acceptedPaymentMethods ?? [];
+    if (!Array.isArray(acceptedPaymentMethods)) acceptedPaymentMethods = [];
+    if (acceptedPaymentMethods.length === 0 && rawCreds) {
+      const inferred: string[] = [];
+      const pmCred = rawCreds.pago_movil || {};
+      const zCred = rawCreds.zelle || {};
+      const hasPm = (pmCred.enabled === true || Boolean(rawCreds.pagoMovilPhone || pmCred.phone)) &&
+        Boolean(pmCred.bank_name || rawCreds.pagoMovilBank || rawCreds.pago_movil_bank);
+      if (hasPm) inferred.push('mobile_transfer');
+      if (rawCreds.cash_usd?.enabled === true) inferred.push('cash_usd');
+      if (zCred.enabled === true && Boolean(zCred.email || rawCreds.zelleEmail || rawCreds.zelle_email)) inferred.push('zelle');
+      if (inferred.length > 0) acceptedPaymentMethods = inferred;
+    }
 
     const pm = rawCreds?.pago_movil || {};
     const zelle = rawCreds?.zelle || {};
