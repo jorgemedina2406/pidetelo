@@ -932,13 +932,20 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
     );
   }
 
+  bool get _isDark => widget.sessionService.isDarkMode;
+  Color get _cardColor => _isDark ? const Color(0xFF1E293B) : Colors.white;
+  Color get _innerBgColor => _isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
+  Color get _borderColor => _isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+  Color get _textColor => _isDark ? Colors.white : const Color(0xFF0F172A);
+  Color get _mutedTextColor => _isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+  Color get _subtleBorderColor => _isDark ? Colors.white12 : const Color(0xFFE2E8F0);
+
   @override
   Widget build(BuildContext context) {
-    final rider = widget.sessionService.currentRider;
-
     return ListenableBuilder(
       listenable: Listenable.merge([_riderService, _dolarApi, widget.sessionService]),
       builder: (context, _) {
+        final rider = widget.sessionService.currentRider;
         final activeOrder = _riderService.activeOrder;
         final availableOrders = _riderService.availableOrders;
 
@@ -1085,28 +1092,28 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
             ],
           ),
           bottomNavigationBar: Container(
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: Color(0xFF1E293B), width: 1)),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: _borderColor, width: 1)),
             ),
             child: NavigationBar(
               selectedIndex: _selectedTab,
               onDestinationSelected: (idx) => setState(() => _selectedTab = idx),
-              backgroundColor: const Color(0xFF0F172A),
+              backgroundColor: _isDark ? const Color(0xFF0F172A) : Colors.white,
               indicatorColor: AppTheme.primary.withOpacity(0.15),
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.radar_rounded, color: Color(0xFF94A3B8)),
-                  selectedIcon: Icon(Icons.radar_rounded, color: AppTheme.primary),
+                  icon: Icon(Icons.radar_rounded, color: _mutedTextColor),
+                  selectedIcon: const Icon(Icons.radar_rounded, color: AppTheme.primary),
                   label: 'Radar',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.account_balance_wallet_outlined, color: Color(0xFF94A3B8)),
-                  selectedIcon: Icon(Icons.account_balance_wallet_rounded, color: AppTheme.primary),
+                  icon: Icon(Icons.account_balance_wallet_outlined, color: _mutedTextColor),
+                  selectedIcon: const Icon(Icons.account_balance_wallet_rounded, color: AppTheme.primary),
                   label: 'Billetera',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.person_outline_rounded, color: Color(0xFF94A3B8)),
-                  selectedIcon: Icon(Icons.person_rounded, color: AppTheme.primary),
+                  icon: Icon(Icons.person_outline_rounded, color: _mutedTextColor),
+                  selectedIcon: const Icon(Icons.person_rounded, color: AppTheme.primary),
                   label: 'Perfil',
                 ),
               ],
@@ -1138,7 +1145,11 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
               Expanded(
                 child: Text(
                   'GPS Desactivado: Toca aquí para activar los permisos de ubicación satelital.',
-                  style: GoogleFonts.outfit(fontSize: 11, color: Colors.amber.shade300, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.outfit(
+                    fontSize: 11,
+                    color: _isDark ? Colors.amber.shade300 : Colors.amber.shade900,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -1175,7 +1186,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                   style: GoogleFonts.outfit(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF34D399),
+                    color: _isDark ? const Color(0xFF34D399) : const Color(0xFF059669),
                   ),
                 ),
               ],
@@ -1184,7 +1195,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
               '${pos.latitude.toStringAsFixed(4)}, ${pos.longitude.toStringAsFixed(4)}',
               style: GoogleFonts.spaceMono(
                 fontSize: 10,
-                color: const Color(0xFF6EE7B7),
+                color: _isDark ? const Color(0xFF6EE7B7) : const Color(0xFF047857),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1196,9 +1207,9 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
+        color: _cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: _subtleBorderColor),
       ),
       child: Row(
         children: [
@@ -1210,7 +1221,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           const SizedBox(width: 10),
           Text(
             'Conectando antena GPS satelital...',
-            style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFF94A3B8)),
+            style: GoogleFonts.outfit(fontSize: 11, color: _mutedTextColor),
           ),
         ],
       ),
@@ -1221,7 +1232,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
     return RefreshIndicator(
       onRefresh: () => _riderService.fetchAvailableOrders(),
       color: AppTheme.primary,
-      backgroundColor: const Color(0xFF1E293B),
+      backgroundColor: _cardColor,
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         children: [
@@ -1236,8 +1247,8 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      const Color(0xFF1E293B),
-                      Colors.amber.shade900.withOpacity(0.25),
+                      _cardColor,
+                      Colors.amber.shade900.withOpacity(_isDark ? 0.25 : 0.12),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -1285,7 +1296,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                           style: GoogleFonts.outfit(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                            color: _textColor,
                           ),
                         ),
                       ],
@@ -1309,7 +1320,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                                 style: GoogleFonts.outfit(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFFFDA4AF),
+                                  color: _isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C),
                                 ),
                               ),
                             ),
@@ -1323,7 +1334,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                       style: GoogleFonts.outfit(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: Colors.amber.shade300,
+                        color: _isDark ? Colors.amber.shade300 : Colors.amber.shade800,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1332,20 +1343,20 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                       style: GoogleFonts.outfit(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: _textColor,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 15, color: Color(0xFF94A3B8)),
+                        Icon(Icons.location_on_outlined, size: 15, color: _mutedTextColor),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             activeOrder.customerAddress,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
+                            style: GoogleFonts.outfit(fontSize: 12, color: _mutedTextColor),
                           ),
                         ),
                       ],
@@ -1354,13 +1365,13 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: Colors.black26,
+                        color: _isDark ? Colors.black26 : _innerBgColor,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Tu Ganancia:', style: GoogleFonts.outfit(fontSize: 12, color: Colors.white70)),
+                          Text('Tu Ganancia:', style: GoogleFonts.outfit(fontSize: 12, color: _isDark ? Colors.white70 : _mutedTextColor)),
                           Text(
                             _dolarApi.formatUsdWithBs(activeOrder.deliveryFee),
                             style: GoogleFonts.outfit(
@@ -1465,8 +1476,8 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      const Color(0xFF1E293B),
-                      AppTheme.primary.withOpacity(0.15),
+                      _cardColor,
+                      AppTheme.primary.withOpacity(_isDark ? 0.15 : 0.08),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -1504,7 +1515,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                           style: GoogleFonts.outfit(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: _textColor,
                           ),
                         ),
                       ],
@@ -1528,7 +1539,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                                 style: GoogleFonts.outfit(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFFFDA4AF),
+                                  color: _isDark ? const Color(0xFFFDA4AF) : const Color(0xFFBE123C),
                                 ),
                               ),
                             ),
@@ -1542,7 +1553,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                       style: GoogleFonts.outfit(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white70,
+                        color: _isDark ? Colors.white70 : _mutedTextColor,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -1551,20 +1562,20 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                       style: GoogleFonts.outfit(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: _textColor,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 15, color: Color(0xFF94A3B8)),
+                        Icon(Icons.location_on_outlined, size: 15, color: _mutedTextColor),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             activeOrder.customerAddress,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
+                            style: GoogleFonts.outfit(fontSize: 12, color: _mutedTextColor),
                           ),
                         ),
                       ],
@@ -1612,15 +1623,15 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                 style: GoogleFonts.outfit(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: _textColor,
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
+                  color: _cardColor,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF334155)),
+                  border: Border.all(color: _borderColor),
                 ),
                 child: Text(
                   '${availableOrders.length} en radar',
@@ -1639,9 +1650,9 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E293B),
+                color: _cardColor,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF334155)),
+                border: Border.all(color: _borderColor),
               ),
               child: Column(
                 children: [
@@ -1652,14 +1663,14 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                     style: GoogleFonts.outfit(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: _textColor,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Mantén la app abierta. En cuanto un comercio te asigne un pedido aparecerá aquí en tiempo real.',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
+                    style: GoogleFonts.outfit(fontSize: 12, color: _mutedTextColor),
                   ),
                 ],
               ),
@@ -1676,9 +1687,9 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
+        color: _cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF334155)),
+        border: Border.all(color: _borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1697,7 +1708,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                         style: GoogleFonts.outfit(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          color: _textColor,
                         ),
                       ),
                     ),
@@ -1743,7 +1754,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                   ord.merchantAddress,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
+                  style: GoogleFonts.outfit(fontSize: 12, color: _mutedTextColor),
                 ),
               ),
             ],
@@ -1758,7 +1769,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                   ord.customerAddress,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
+                  style: GoogleFonts.outfit(fontSize: 12, color: _mutedTextColor),
                 ),
               ),
             ],
@@ -1803,7 +1814,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
 
     return RefreshIndicator(
       color: AppTheme.primary,
-      backgroundColor: const Color(0xFF1E293B),
+      backgroundColor: _cardColor,
       onRefresh: () async {
         await _riderService.fetchCompletedDeliveriesFromSupabase();
         await _riderService.fetchWithdrawalsFromSupabase();
@@ -1905,18 +1916,18 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           children: [
             Text(
               'Saldos por Comercio',
-              style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
+              style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w800, color: _textColor),
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E293B),
+                color: _cardColor,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF334155)),
+                border: Border.all(color: _borderColor),
               ),
               child: Text(
                 '${merchantBalances.length} locales',
-                style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFF94A3B8), fontWeight: FontWeight.w600),
+                style: GoogleFonts.outfit(fontSize: 11, color: _mutedTextColor, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -1927,18 +1938,18 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
+              color: _cardColor,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF334155)),
+              border: Border.all(color: _borderColor),
             ),
             child: Row(
               children: [
-                const Icon(Icons.storefront_rounded, color: Color(0xFF94A3B8)),
+                Icon(Icons.storefront_rounded, color: _mutedTextColor),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Aquí verás el balance acumulado y disponible para retirar de cada restaurante o tienda donde realices entregas.',
-                    style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
+                    style: GoogleFonts.outfit(fontSize: 12, color: _mutedTextColor),
                   ),
                 ),
               ],
@@ -1951,10 +1962,10 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E293B),
+                color: _cardColor,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: hasBalance ? AppTheme.primary.withOpacity(0.35) : const Color(0xFF334155),
+                  color: hasBalance ? AppTheme.primary.withOpacity(0.35) : _borderColor,
                 ),
               ),
               child: Column(
@@ -1966,12 +1977,12 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: hasBalance ? AppTheme.primary.withOpacity(0.15) : const Color(0xFF0F172A),
+                          color: hasBalance ? AppTheme.primary.withOpacity(0.15) : _innerBgColor,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
                           Icons.store_rounded,
-                          color: hasBalance ? AppTheme.primary : const Color(0xFF94A3B8),
+                          color: hasBalance ? AppTheme.primary : _mutedTextColor,
                           size: 20,
                         ),
                       ),
@@ -1985,7 +1996,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                               style: GoogleFonts.outfit(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.white,
+                                color: _textColor,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1993,7 +2004,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                             const SizedBox(height: 2),
                             Text(
                               '${m.ordersCount} entregas realizadas',
-                              style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFF94A3B8)),
+                              style: GoogleFonts.outfit(fontSize: 11, color: _mutedTextColor),
                             ),
                           ],
                         ),
@@ -2018,16 +2029,16 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                             : Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0F172A),
+                                  color: _innerBgColor,
                                   borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(color: Colors.white12),
+                                  border: Border.all(color: _subtleBorderColor),
                                 ),
                                 child: Text(
                                   'Programado',
                                   style: GoogleFonts.outfit(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: const Color(0xFFA7F3D0),
+                                    color: _isDark ? const Color(0xFFA7F3D0) : const Color(0xFF047857),
                                   ),
                                 ),
                               ),
@@ -2040,12 +2051,12 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                     decoration: BoxDecoration(
                       color: m.isOnDemand
                           ? AppTheme.primary.withOpacity(0.08)
-                          : const Color(0xFF0F172A),
+                          : _innerBgColor,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: m.isOnDemand
                             ? AppTheme.primary.withOpacity(0.2)
-                            : Colors.white10,
+                            : _subtleBorderColor,
                       ),
                     ),
                     child: Row(
@@ -2053,7 +2064,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                         Icon(
                           m.isOnDemand ? Icons.flash_on_rounded : Icons.calendar_today_rounded,
                           size: 13,
-                          color: m.isOnDemand ? AppTheme.primary : const Color(0xFF94A3B8),
+                          color: m.isOnDemand ? AppTheme.primary : _mutedTextColor,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -2061,7 +2072,9 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                             m.scheduleDescription,
                             style: GoogleFonts.outfit(
                               fontSize: 11,
-                              color: m.isOnDemand ? AppTheme.primary : const Color(0xFFCBD5E1),
+                              color: m.isOnDemand
+                                  ? AppTheme.primary
+                                  : (_isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569)),
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -2073,7 +2086,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
+                      color: _innerBgColor,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
@@ -2084,14 +2097,16 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                           children: [
                             Text(
                               'Disponible a cobrar',
-                              style: GoogleFonts.outfit(fontSize: 10, color: const Color(0xFF94A3B8), fontWeight: FontWeight.w600),
+                              style: GoogleFonts.outfit(fontSize: 10, color: _mutedTextColor, fontWeight: FontWeight.w600),
                             ),
                             Text(
                               _dolarApi.formatUsdWithBs(m.availableBalance),
                               style: GoogleFonts.outfit(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
-                                color: hasBalance ? AppTheme.primary : Colors.white70,
+                                color: hasBalance
+                                    ? AppTheme.primary
+                                    : (_isDark ? Colors.white70 : const Color(0xFF334155)),
                               ),
                             ),
                           ],
@@ -2101,11 +2116,15 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                           children: [
                             Text(
                               'Total generado',
-                              style: GoogleFonts.outfit(fontSize: 10, color: const Color(0xFF94A3B8), fontWeight: FontWeight.w600),
+                              style: GoogleFonts.outfit(fontSize: 10, color: _mutedTextColor, fontWeight: FontWeight.w600),
                             ),
                             Text(
                               '\$${m.totalEarned.toStringAsFixed(2)}',
-                              style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white70),
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: _isDark ? Colors.white70 : const Color(0xFF334155),
+                              ),
                             ),
                           ],
                         ),
@@ -2124,7 +2143,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           children: [
             Text(
               'Métodos de Retiro Verificados',
-              style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white),
+              style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w800, color: _textColor),
             ),
             TextButton.icon(
               onPressed: () {
@@ -2141,18 +2160,18 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
+              color: _cardColor,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF334155)),
+              border: Border.all(color: _borderColor),
             ),
             child: Row(
               children: [
-                const Icon(Icons.warning_amber_rounded, color: Colors.amberAccent),
+                Icon(Icons.warning_amber_rounded, color: _isDark ? Colors.amberAccent : const Color(0xFFD97706)),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'No tienes cuentas registradas. Agrega tu Pago Móvil o cuenta bancaria personal para poder retirar.',
-                    style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
+                    style: GoogleFonts.outfit(fontSize: 12, color: _mutedTextColor),
                   ),
                 ),
               ],
@@ -2164,9 +2183,9 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
               margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF1E293B),
+                color: _cardColor,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF334155)),
+                border: Border.all(color: _borderColor),
               ),
               child: Row(
                 children: [
@@ -2185,11 +2204,11 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                       children: [
                         Text(
                           '${acc.bank} (${acc.type.toUpperCase()})',
-                          style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white),
+                          style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w700, color: _textColor),
                         ),
                         Text(
                           '${acc.accountNumber} • ${acc.holderName} (${acc.nationalId})',
-                          style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFF94A3B8)),
+                          style: GoogleFonts.outfit(fontSize: 11, color: _mutedTextColor),
                         ),
                       ],
                     ),
@@ -2221,7 +2240,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                 'Total Generado',
                 _dolarApi.formatUsdWithBs(totalEarned),
                 Icons.trending_up_rounded,
-                Colors.cyanAccent,
+                _isDark ? Colors.cyanAccent : const Color(0xFF0891B2),
               ),
             ),
           ],
@@ -2231,7 +2250,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
         // Payouts History
         Text(
           'Historial de Retiros',
-          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
+          style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w800, color: _textColor),
         ),
         const SizedBox(height: 12),
 
@@ -2239,13 +2258,14 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
+              color: _cardColor,
               borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _borderColor),
             ),
             child: Center(
               child: Text(
                 'Aún no has solicitado retiros.',
-                style: GoogleFonts.outfit(color: const Color(0xFF94A3B8), fontSize: 13),
+                style: GoogleFonts.outfit(color: _mutedTextColor, fontSize: 13),
               ),
             ),
           )
@@ -2260,7 +2280,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                   ? Colors.amber.withOpacity(0.15)
                   : (isCompleted ? const Color(0xFF10B981).withOpacity(0.15) : Colors.redAccent.withOpacity(0.15));
               final Color badgeFg = isPending
-                  ? Colors.amberAccent
+                  ? (_isDark ? Colors.amberAccent : const Color(0xFFB45309))
                   : (isCompleted ? const Color(0xFF10B981) : Colors.redAccent);
               final String badgeText = isPending
                   ? 'Pendiente'
@@ -2270,10 +2290,10 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
+                  color: _cardColor,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: isPending ? Colors.amber.withOpacity(0.3) : const Color(0xFF334155),
+                    color: isPending ? Colors.amber.withOpacity(0.35) : _borderColor,
                   ),
                 ),
                 child: Column(
@@ -2292,7 +2312,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                                 style: GoogleFonts.outfit(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
-                                  color: Colors.white,
+                                  color: _textColor,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -2300,7 +2320,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                               const SizedBox(height: 3),
                               Text(
                                 '${p.method.toUpperCase()} • ${p.destinationDetails}',
-                                style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFF94A3B8)),
+                                style: GoogleFonts.outfit(fontSize: 11, color: _mutedTextColor),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -2313,7 +2333,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                           children: [
                             Text(
                               '-${_dolarApi.formatUsdWithBs(p.amount)}',
-                              style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                              style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w800, color: _textColor),
                             ),
                             const SizedBox(height: 4),
                             Container(
@@ -2340,7 +2360,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A),
+                          color: _innerBgColor,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -2399,9 +2419,9 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
+        color: _cardColor,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF334155)),
+        border: Border.all(color: _borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2410,11 +2430,11 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           const SizedBox(height: 10),
           Text(
             value,
-            style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+            style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w800, color: _textColor),
           ),
           Text(
             title,
-            style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
+            style: GoogleFonts.outfit(fontSize: 12, color: _mutedTextColor),
           ),
         ],
       ),
@@ -2460,11 +2480,11 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
               const SizedBox(height: 12),
               Text(
                 rider?.name ?? 'Repartidor',
-                style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
+                style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w800, color: _textColor),
               ),
               Text(
                 rider?.email ?? 'repartidor@pidetelo.app',
-                style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
+                style: GoogleFonts.outfit(fontSize: 13, color: _mutedTextColor),
               ),
             ],
           ),
@@ -2477,8 +2497,8 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                const Color(0xFFF59E0B).withOpacity(0.15),
-                const Color(0xFF1E293B),
+                const Color(0xFFF59E0B).withOpacity(_isDark ? 0.15 : 0.12),
+                _cardColor,
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -2508,7 +2528,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                         children: [
                           Text(
                             'Calificación del Repartidor',
-                            style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
+                            style: GoogleFonts.outfit(fontSize: 12, color: _mutedTextColor),
                           ),
                           Row(
                             children: [
@@ -2517,7 +2537,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                                 style: GoogleFonts.outfit(
                                   fontSize: 22,
                                   fontWeight: FontWeight.w900,
-                                  color: Colors.white,
+                                  color: _textColor,
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -2569,20 +2589,20 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF1E293B),
+            color: _cardColor,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFF334155)),
+            border: Border.all(color: _borderColor),
           ),
           child: Column(
             children: [
               _buildProfileRow('Vehículo', rider?.vehicleType ?? 'Moto'),
-              const Divider(color: Color(0xFF334155), height: 16),
+              Divider(color: _borderColor, height: 16),
               _buildProfileRow('Modelo', rider?.vehicleModel ?? 'Empire Keeway 150'),
-              const Divider(color: Color(0xFF334155), height: 16),
+              Divider(color: _borderColor, height: 16),
               _buildProfileRow('Placa', rider?.vehiclePlate ?? 'AC-1234'),
-              const Divider(color: Color(0xFF334155), height: 16),
+              Divider(color: _borderColor, height: 16),
               _buildProfileRow('Cédula de Identidad', rider?.nationalId ?? 'V-26.123.456'),
-              const Divider(color: Color(0xFF334155), height: 16),
+              Divider(color: _borderColor, height: 16),
               _buildProfileRow('Teléfono Móvil', rider?.phone ?? '+58 412 1234567'),
             ],
           ),
@@ -2605,7 +2625,7 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           icon: const Icon(Icons.logout_rounded, size: 18),
           label: Text('Cerrar Sesión', style: GoogleFonts.outfit(fontWeight: FontWeight.w700)),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF1E293B),
+            backgroundColor: _cardColor,
             foregroundColor: Colors.redAccent,
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
@@ -2622,8 +2642,8 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           icon: const Icon(Icons.delete_forever_rounded, size: 18),
           label: Text('Eliminar Cuenta', style: GoogleFonts.outfit(fontWeight: FontWeight.w700)),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF450A0A),
-            foregroundColor: const Color(0xFFFCA5A5),
+            backgroundColor: _isDark ? const Color(0xFF450A0A) : const Color(0xFFFEF2F2),
+            foregroundColor: _isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626),
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
@@ -2634,10 +2654,10 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
         const SizedBox(height: 16),
         Center(
           child: Text(
-            'Pídetelo Rider v1.1.21 (24)',
+            'Pídetelo Rider v1.1.22 (25)',
             style: GoogleFonts.outfit(
               fontSize: 11,
-              color: Colors.white38,
+              color: _isDark ? Colors.white38 : const Color(0xFF94A3B8),
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -2813,8 +2833,8 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8))),
-        Text(value, style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
+        Text(label, style: GoogleFonts.outfit(fontSize: 13, color: _mutedTextColor)),
+        Text(value, style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w700, color: _textColor)),
       ],
     );
   }
