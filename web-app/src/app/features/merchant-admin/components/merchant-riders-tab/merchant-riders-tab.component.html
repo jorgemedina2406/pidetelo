@@ -813,7 +813,7 @@
 
   <!-- MODAL PARA REGISTRAR PAGO DE RETIRO (REFERENCIA PAGO MÓVIL) -->
   @if (selectedWithdrawalForPay()) {
-    <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+    <div class="!mt-0 fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
       <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full max-h-[88vh] overflow-hidden flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div class="flex items-center justify-between flex-shrink-0">
           <h3 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
@@ -861,7 +861,7 @@
 
   <!-- MODAL: VER ENTREGAS DE REPARTIDOR -->
   @if (selectedRiderForModal(); as r) {
-    <div class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+    <div class="!mt-0 fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
       <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div class="flex items-start justify-between gap-3 flex-shrink-0">
           <div>
@@ -936,7 +936,12 @@
                     <div class="text-[10px] text-slate-400 truncate max-w-[200px]">{{ o.customer?.address || 'Entrega' }}</div>
                   </td>
                   <td class="p-3 text-right font-mono font-bold text-slate-900 dark:text-white">${{ (o.deliveryFee || 0).toFixed(2) }}</td>
-                  <td class="p-3 text-right font-mono text-slate-500 dark:text-slate-400">Bs. {{ getOrderRate(o).toFixed(2) }}</td>
+                  <td class="p-3 text-right font-mono text-slate-500 dark:text-slate-400">
+                    Bs. {{ getOrderRate(o).toFixed(2) }}
+                    @if (!hasHistoricalRate(o)) {
+                      <span class="block text-[9px] text-amber-500">sin tasa guardada</span>
+                    }
+                  </td>
                   <td class="p-3 text-right font-mono font-black text-emerald-600 dark:text-emerald-400">Bs. {{ getOrderFeeBs(o).toFixed(2) }}</td>
                   <td class="p-3 text-center">
                     <button (click)="viewOrderDetail.emit(o)"
@@ -968,7 +973,7 @@
 
   <!-- MODAL: REGISTRAR PAGO DIRECTO A REPARTIDOR -->
   @if (selectedRiderForDirectPay(); as r) {
-    <div class="fixed inset-0 z-[45] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+    <div class="!mt-0 fixed inset-0 z-[45] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
       <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-hidden flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <div class="flex items-center justify-between flex-shrink-0">
           <h3 class="text-base font-black text-slate-900 dark:text-white">Registrar Pago a Repartidor</h3>
@@ -1013,9 +1018,10 @@
                 }
               </div>
             } @else {
-              <div class="text-xs text-amber-600 dark:text-amber-400 space-y-0.5">
-                <div class="font-bold">El repartidor aún no registró cuenta en su app.</div>
-                <div class="font-mono text-slate-600 dark:text-slate-300">
+              <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 space-y-1">
+                <div class="font-black">No puedes registrar el pago todavía</div>
+                <div>Este repartidor aún no ha agregado una cuenta bancaria o Pago Móvil a su nombre desde su app.</div>
+                <div class="font-mono text-[11px] opacity-85 pt-0.5">
                   Teléfono: {{ r.riderPhone }} @if (r.nationalId) { • CI: {{ r.nationalId }} }
                 </div>
               </div>
@@ -1033,7 +1039,9 @@
                   <div class="py-1.5 flex items-center justify-between gap-2 text-xs">
                     <div class="min-w-0">
                       <span class="font-mono font-black text-brand-600 dark:text-brand-400">{{ o.orderNumber }}</span>
-                      <span class="text-[10px] text-slate-400 ml-1.5">{{ o.createdAt | date:'dd/MM' }} • tasa {{ getOrderRate(o).toFixed(2) }}</span>
+                      <span class="text-[10px] text-slate-400 ml-1.5">
+                        {{ o.createdAt | date:'dd/MM' }} • tasa {{ getOrderRate(o).toFixed(2) }}@if (!hasHistoricalRate(o)) { (ref. actual)}
+                      </span>
                     </div>
                     <div class="flex items-center gap-2 flex-shrink-0">
                       <span class="font-mono font-bold text-slate-800 dark:text-slate-200">${{ (o.deliveryFee || 0).toFixed(2) }} / Bs. {{ getOrderFeeBs(o).toFixed(2) }}</span>
@@ -1048,30 +1056,32 @@
             </div>
           }
 
-          <div class="space-y-1">
-            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Monto Pagado ($ USD):</label>
-            <input type="number" step="0.01" min="0.01"
-                   [ngModel]="directPayAmountInput()"
-                   (ngModelChange)="directPayAmountInput.set(+$event)"
-                   class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none" />
-          </div>
+          @if (r.paymentAccounts.length > 0) {
+            <div class="space-y-1">
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Monto Pagado ($ USD):</label>
+              <input type="number" step="0.01" min="0.01"
+                     [ngModel]="directPayAmountInput()"
+                     (ngModelChange)="directPayAmountInput.set(+$event)"
+                     class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none" />
+            </div>
 
-          <div class="space-y-1">
-            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Número de Referencia (Pago Móvil / Transferencia):</label>
-            <input type="text"
-                   [ngModel]="directPayRefInput()"
-                   (ngModelChange)="directPayRefInput.set($event)"
-                   placeholder="Ej: 042188912"
-                   class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none" />
-          </div>
+            <div class="space-y-1">
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Número de Referencia (Pago Móvil / Transferencia):</label>
+              <input type="text"
+                     [ngModel]="directPayRefInput()"
+                     (ngModelChange)="directPayRefInput.set($event)"
+                     placeholder="Ej: 042188912"
+                     class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none" />
+            </div>
 
-          <div class="space-y-1">
-            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Nota (opcional):</label>
-            <input type="text"
-                   [ngModel]="directPayNotesInput()"
-                   (ngModelChange)="directPayNotesInput.set($event)"
-                   class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none" />
-          </div>
+            <div class="space-y-1">
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300">Nota (opcional):</label>
+              <input type="text"
+                     [ngModel]="directPayNotesInput()"
+                     (ngModelChange)="directPayNotesInput.set($event)"
+                     class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white outline-none" />
+            </div>
+          }
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex-shrink-0">
@@ -1080,7 +1090,7 @@
             Cancelar
           </button>
           <button (click)="confirmDirectPay()"
-                  [disabled]="!directPayRefInput().trim() || directPayAmountInput() <= 0"
+                  [disabled]="r.paymentAccounts.length === 0 || !directPayRefInput().trim() || directPayAmountInput() <= 0"
                   class="px-4 py-2 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl disabled:opacity-50 cursor-pointer">
             Confirmar Pago (Bs. {{ getHistoricalAmountBs(r, directPayAmountInput()).toFixed(2) }}) ✓
           </button>
@@ -1091,7 +1101,7 @@
 
   <!-- MODAL DE RECHAZO -->
   @if (isRejectModalOpen()) {
-    <div class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
+    <div class="!mt-0 fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
       <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full max-h-[88vh] overflow-hidden flex flex-col p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
         <h3 class="text-base font-black text-rose-600 flex items-center gap-2 flex-shrink-0">
           <span>Rechazar Solicitud de Retiro</span>

@@ -114,9 +114,23 @@ export class MerchantRidersTabComponent {
     return (this.orders || []).filter(o => o.status === 'delivered' && o.driverId);
   }
 
+  hasHistoricalRate(o: any): boolean {
+    if (Number(o?.exchangeRate) > 0) return true;
+    if (Number(o?.deliveryFeeBs) > 0 && Number(o?.deliveryFee) > 0) return true;
+    if (Number(o?.totalBs) > 0 && Number(o?.total) > 0) return true;
+    return false;
+  }
+
   getOrderRate(o: any): number {
     const r = Number(o?.exchangeRate);
-    return r > 0 ? r : this.bcvRate;
+    if (r > 0) return r;
+    const dBs = Number(o?.deliveryFeeBs);
+    const dUsd = Number(o?.deliveryFee);
+    if (dBs > 0 && dUsd > 0) return Number((dBs / dUsd).toFixed(2));
+    const tBs = Number(o?.totalBs);
+    const tUsd = Number(o?.total);
+    if (tBs > 0 && tUsd > 0) return Number((tBs / tUsd).toFixed(2));
+    return this.bcvRate;
   }
 
   getOrderFeeBs(o: any): number {
@@ -375,7 +389,7 @@ export class MerchantRidersTabComponent {
     const r = this.selectedRiderForDirectPay();
     const ref = this.directPayRefInput().trim();
     const amount = Number(this.directPayAmountInput() || 0);
-    if (!r || !ref || amount <= 0) return;
+    if (!r || r.paymentAccounts.length === 0 || !ref || amount <= 0) return;
 
     const amountBs = this.getHistoricalAmountBs(r, amount);
 
