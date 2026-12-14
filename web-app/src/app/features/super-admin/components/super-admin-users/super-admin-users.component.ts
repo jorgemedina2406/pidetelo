@@ -17,7 +17,7 @@ export class SuperAdminUsersComponent {
   @Output() refresh = new EventEmitter<void>();
   @Output() deleteUser = new EventEmitter<any>();
   @Output() toggleActive = new EventEmitter<any>();
-  @Output() verifyRider = new EventEmitter<{ riderId: string; isApproved: boolean }>();
+  @Output() verifyRider = new EventEmitter<{ riderId: string; isApproved: boolean; notes?: string }>();
 
   private readonly _users = signal<any[]>([]);
   readonly userSearchQuery = signal('');
@@ -38,13 +38,16 @@ export class SuperAdminUsersComponent {
 
   // Modal de revisión de documentos
   readonly selectedRiderForReview = signal<any | null>(null);
+  readonly reviewNotes = signal<string>('');
 
   openReviewModal(rider: any): void {
+    this.reviewNotes.set(rider?.verificationNotes || '');
     this.selectedRiderForReview.set(rider);
   }
 
   closeReviewModal(): void {
     this.selectedRiderForReview.set(null);
+    this.reviewNotes.set('');
   }
 
   openLink(url?: string): void {
@@ -55,13 +58,15 @@ export class SuperAdminUsersComponent {
 
   onApproveRider(rider: any): void {
     if (!rider?.id) return;
-    this.verifyRider.emit({ riderId: rider.id, isApproved: true });
+    const notes = this.reviewNotes().trim() || undefined;
+    this.verifyRider.emit({ riderId: rider.id, isApproved: true, notes });
     this.closeReviewModal();
   }
 
   onRejectRider(rider: any): void {
     if (!rider?.id) return;
-    this.verifyRider.emit({ riderId: rider.id, isApproved: false });
+    const notes = this.reviewNotes().trim() || 'Documentación ilegible o no coincide con los datos registrados. Por favor sube fotos nítidas de tu cédula y selfie.';
+    this.verifyRider.emit({ riderId: rider.id, isApproved: false, notes });
     this.closeReviewModal();
   }
 

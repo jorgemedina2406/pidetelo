@@ -528,6 +528,8 @@ class SessionService extends ChangeNotifier {
             final rData = decoded['rider'];
             final isCert = rData['isCertified'] == true || rData['is_certified'] == true;
             final vStatus = rData['verificationStatus']?.toString() ?? rData['verification_status']?.toString() ?? (isCert ? 'verified' : 'pending');
+            final vNotes = rData['verificationNotes']?.toString() ?? rData['verification_notes']?.toString();
+            final vScore = (rData['verificationScore'] ?? rData['verification_score'] as num?)?.toInt();
             final rider = RiderUser(
               id: rData['id']?.toString() ?? '',
               name: rData['name'] ?? name.trim(),
@@ -540,6 +542,8 @@ class SessionService extends ChangeNotifier {
               isOnline: isCert,
               isCertified: isCert,
               verificationStatus: vStatus,
+              verificationNotes: vNotes,
+              verificationScore: vScore,
               rating: 5.0,
               paymentAccounts: const [],
             );
@@ -613,6 +617,9 @@ class SessionService extends ChangeNotifier {
 
   Future<void> toggleOnlineStatus() async {
     if (_currentRider == null) return;
+    if (!_currentRider!.isCertified || _currentRider!.verificationStatus != 'verified') {
+      return;
+    }
     final updated = _currentRider!.copyWith(isOnline: !_currentRider!.isOnline);
     await saveRider(updated);
 
@@ -624,6 +631,125 @@ class SessionService extends ChangeNotifier {
     } catch (e) {
       debugPrint('[SessionService] Error updating online status: $e');
     }
+  }
+
+  Future<void> refreshRiderVerificationStatus() async {
+    if (_currentRider == null) return;
+    try {
+      final row = await Supabase.instance.client
+          .from('riders')
+          .select('is_certified, verification_status, verification_notes, verification_score, status')
+          .eq('id', _currentRider!.id)
+          .maybeSingle();
+
+      if (row != null) {
+        final isCert = row['is_certified'] == true;
+        final vStatus = row['verification_status']?.toString() ?? (isCert ? 'verified' : 'pending');
+        final updated = RiderUser(
+          id: _currentRider!.id,
+          name: _currentRider!.name,
+          email: _currentRider!.email,
+          phone: _currentRider!.phone,
+          nationalId: _currentRider!.nationalId,
+          avatarUrl: _currentRider!.avatarUrl,
+          vehicleType: _currentRider!.vehicleType,
+          vehicleModel: _currentRider!.vehicleModel,
+          vehiclePlate: _currentRider!.vehiclePlate,
+          isOnline: isCert && (row['status']?.toString() != 'offline'),
+          rating: _currentRider!.rating,
+          isCertified: isCert,
+          verificationStatus: vStatus,
+          verificationNotes: row['verification_notes']?.toString(),
+          verificationScore: (row['verification_score'] as num?)?.toInt() ?? _currentRider!.verificationScore,
+          idDocumentUrl: _currentRider!.idDocumentUrl,
+          selfieUrl: _currentRider!.selfieUrl,
+          paymentAccounts: _currentRider!.paymentAccounts,
+        );
+        await saveRider(updated);
+      }
+    } catch (e) {
+      debugPrint('[SessionService] Error refreshing verification status: $e');
+    }
+  }
+
+  Future<bool> resubmitVerificationDocuments({
+    required String idDocumentBase64,
+    required String selfieBase64,
+  }) async {
+    if (_currentRider == null) return false;
+    _lastErrorMessage = null;
+
+    if (idDocumentBase64.length < 1500 || selfieBase64.length < 1500) {
+      _lastErrorMessage = 'Las fotografías no tienen suficiente resolución. Tómalas de nuevo.';
+      return false;
+    }
+    if (idDocumentBase64.substring(0, 200) == selfieBase64.substring(0, 200)) {
+      _lastErrorMessage = 'La cédula y la selfie deben ser dos fotos distintas.';
+      return false;
+    }
+
+    final baseUrls = <String>[
+      AppConfig.backendBaseUrl,
+      'https://api.pidetelo.app/api',
+    ];
+    String? serverError;
+
+    for (final base in baseUrls.toSet()) {
+      try {
+        final response = await http.post(
+          Uri.parse('$base/riders/${_currentRider!.id}/resubmit-verification'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'id_document_image': idDocumentBase64,
+            'selfie_image': selfieBase64,
+          }),
+        ).timeout(const Duration(seconds: 30));
+
+        Map<String, dynamic> decoded = {};
+        try {
+          final parsed = jsonDecode(response.body);
+          if (parsed is Map) decoded = Map<String, dynamic>.from(parsed);
+        } catch (_) {}
+
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          final vScore = (decoded['verificationScore'] as num?)?.toInt() ?? _currentRider!.verificationScore;
+          final updated = RiderUser(
+            id: _currentRider!.id,
+            name: _currentRider!.name,
+            email: _currentRider!.email,
+            phone: _currentRider!.phone,
+            nationalId: _currentRider!.nationalId,
+            avatarUrl: _currentRider!.avatarUrl,
+            vehicleType: _currentRider!.vehicleType,
+            vehicleModel: _currentRider!.vehicleModel,
+            vehiclePlate: _currentRider!.vehiclePlate,
+            isOnline: false,
+            rating: _currentRider!.rating,
+            isCertified: false,
+            verificationStatus: 'pending',
+            verificationNotes: null,
+            verificationScore: vScore,
+            idDocumentUrl: _currentRider!.idDocumentUrl,
+            selfieUrl: _currentRider!.selfieUrl,
+            paymentAccounts: _currentRider!.paymentAccounts,
+          );
+          await saveRider(updated);
+          return true;
+        } else {
+          final rawMsg = decoded['message'];
+          serverError = rawMsg is List ? rawMsg.join(', ') : rawMsg?.toString();
+          if (response.statusCode < 500) {
+            _lastErrorMessage = serverError ?? 'Las fotografías no superaron la verificación IA.';
+            return false;
+          }
+        }
+      } catch (e) {
+        serverError ??= 'Error de conexión al reenviar documentos ($e).';
+      }
+    }
+
+    _lastErrorMessage = serverError ?? 'No se pudieron reenviar los documentos.';
+    return false;
   }
 
   Future<void> logout() async {

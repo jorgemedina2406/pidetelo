@@ -186,29 +186,33 @@
 
       <!-- Menú Escritorio Moderno (Cápsula Flotante con Interacción Fluida) -->
       <nav
-        class="hidden lg:flex items-center gap-1 bg-slate-100/90 dark:bg-slate-900/90 backdrop-blur-md p-1.5 rounded-full border border-slate-200/80 dark:border-white/10 shadow-xs">
+        class="hidden lg:flex items-center gap-0.5 xl:gap-1 bg-slate-100/90 dark:bg-slate-900/90 backdrop-blur-md p-1.5 rounded-full border border-slate-200/80 dark:border-white/10 shadow-xs">
         <a href="#ecosistema"
-          class="px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
+          class="px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
           Ecosistema
         </a>
         <a href="#modulos"
-          class="px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
+          class="px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
           Módulos
         </a>
         <a href="#pantallas"
-          class="px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
-          Capturas Reales
+          class="px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
+          Capturas
         </a>
         <a href="#precios"
-          class="px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
+          class="px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
           Precios
         </a>
         <a href="#calculadora"
-          class="px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
-          Calculadora ROI
+          class="px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
+          ROI
+        </a>
+        <a href="#riders"
+          class="px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
+          Repartidores
         </a>
         <a href="#faq"
-          class="px-3.5 py-1.5 rounded-full text-xs xl:text-[13px] font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
+          class="px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-bold text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 hover:shadow-xs transition-all whitespace-nowrap">
           Preguntas
         </a>
       </nav>
@@ -306,6 +310,13 @@
         <a href="#calculadora"
           class="mobile-nav-link flex items-center justify-between py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-brand-500 transition-colors">
           <span>Calculadora de Ahorro ROI</span>
+          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+          </svg>
+        </a>
+        <a href="#riders"
+          class="mobile-nav-link flex items-center justify-between py-2.5 px-3 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-brand-500 transition-colors">
+          <span>Únete como Repartidor</span>
           <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
           </svg>
@@ -993,6 +1004,56 @@
         </div>
       </div>
 
+      <!-- Banner Promocional: 1 Mes Gratis -->
+      <div
+        class="mb-12 glass-panel rounded-3xl p-6 sm:p-8 border-2 border-emerald-500/40 bg-gradient-to-r from-emerald-500/10 via-brand-500/10 to-amber-500/10 shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6">
+        <div class="space-y-2.5 text-center lg:text-left max-w-2xl">
+          <span
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+            </svg>
+            <span>Promoción de Lanzamiento</span>
+          </span>
+          <h3 class="font-heading font-black text-2xl sm:text-3xl text-slate-900 dark:text-white">
+            Prueba Pídetelo <span class="text-emerald-600 dark:text-emerald-400">1 Mes Completamente GRATIS</span>
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Afilia tu comercio hoy y disfruta tu primer mes sin costo mensual ni comisiones por venta. Incluye tienda web, presencia en la App Móvil, bot de WhatsApp 24/7 y acompañamiento para cargar tu menú.
+          </p>
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2 pt-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+            <span class="inline-flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-emerald-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Sin contratos forzosos</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-emerald-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Activación en menos de 24h</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-emerald-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>0% comisión por pedido</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="flex-shrink-0 w-full lg:w-auto">
+          <a href="#contacto"
+            class="shimmer-btn w-full lg:w-auto px-7 py-4 rounded-2xl bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-extrabold text-sm shadow-xl shadow-brand-500/25 flex items-center justify-center gap-2 transition-all transform hover:-translate-y-0.5">
+            <span>Reclamar mi Mes Gratis</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </a>
+        </div>
+      </div>
+
       <!-- Tarjetas de Precios -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
 
@@ -1508,6 +1569,135 @@
         </div>
       </div>
 
+    </div>
+  </section>
+
+  <!-- ===================================================================
+       6.5. CONVOCATORIA DE REPARTIDORES (ÚNETE A LA FLOTA PÍDETELO RIDER)
+  =================================================================== -->
+  <section id="riders"
+    class="py-24 relative border-t border-slate-200 dark:border-white/5 bg-gradient-to-b from-slate-50 via-white to-slate-100/80 dark:from-navy-950 dark:via-navy-900/70 dark:to-navy-950 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+
+        <!-- Contenido Izquierdo -->
+        <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+          <span
+            class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-600 dark:text-blue-400 text-xs font-extrabold uppercase tracking-widest">
+            <span>Únete a la Flota Pídetelo</span>
+          </span>
+
+          <h2 class="font-heading font-black text-3xl sm:text-4xl lg:text-5xl text-slate-900 dark:text-white leading-tight">
+            ¿Tienes moto? Regístrate como <span class="text-gradient">Repartidor</span> y genera ingresos diarios
+          </h2>
+
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+            Forma parte de la red de repartidores de Pídetelo. Recibe pedidos en tiempo real en tu zona, trabaja en el horario que prefieras y controla tus ganancias en USD y Bs. directo en tu billetera digital.
+          </p>
+
+          <!-- 4 Beneficios para Riders -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+            <div class="glass-panel rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-brand-500/15 text-brand-500 flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-xs text-slate-900 dark:text-white">Horarios 100% flexibles</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Conéctate y desconéctate con un toque cuando quieras trabajar.</p>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-xs text-slate-900 dark:text-white">Ganancias claras en USD / Bs</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Billetera digital con tasa BCV oficial y retiros transparentes.</p>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-xs text-slate-900 dark:text-white">Radar de pedidos y GPS</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Recibe carreras cercanas con ruta asistida al local y al cliente.</p>
+              </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 border border-slate-200/80 dark:border-white/10 flex items-start gap-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+              </div>
+              <div>
+                <h3 class="font-bold text-xs text-slate-900 dark:text-white">Entregas seguras con PIN</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Validación directa con el cliente para respaldar cada entrega.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- CTAs de Registro / Descarga Rider -->
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-2">
+            <a href="https://play.google.com/store/apps/details?id=com.pidetelo.rider"
+              target="_blank" rel="noopener noreferrer"
+              class="shimmer-btn px-6 py-3.5 rounded-2xl bg-gradient-to-r from-brand-500 to-amber-500 hover:from-brand-600 hover:to-amber-600 text-white font-extrabold text-xs sm:text-sm shadow-xl shadow-brand-500/25 inline-flex items-center gap-2 transition-all transform hover:-translate-y-0.5">
+              <span>Descargar App Rider en Google Play</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </a>
+
+            <a href="https://wa.me/584245065032?text=Hola%20P%C3%ADdetelo%2C%20quiero%20registrarme%20como%20repartidor%20(Rider)%20y%20formar%20parte%20de%20la%20flota."
+              target="_blank" rel="noopener noreferrer"
+              class="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-600/20 inline-flex items-center gap-2 transition-all transform hover:-translate-y-0.5">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                <path
+                  d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.694.074-2.146-.527-1.734-.72-2.853-2.483-2.939-2.599-.086-.116-.707-.94-.707-1.793 0-.853.448-1.273.607-1.446.159-.173.346-.217.462-.217.116 0 .231.001.332.006.107.005.25-.041.391.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86.173.086.275.072.376-.044.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.043.073.043.419-.101.824zM12 2C6.477 2 2 6.477 2 12c0 1.891.524 3.662 1.435 5.176L2 22l4.957-1.399C8.423 21.499 10.155 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z" />
+              </svg>
+              <span>Registrarme como Rider por WhatsApp</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Visual Derecho: Mockups Reales de Rider -->
+        <div class="lg:col-span-5 flex justify-center relative">
+          <div class="w-64 sm:w-72 phone-mockup-frame shadow-2xl relative z-20 animate-float">
+            <img src="assets/screenshots/app-movil-riders/IMG_1364.PNG" alt="Billetera de ganancias Pídetelo Rider"
+              class="w-full h-auto object-cover zoomable-image cursor-zoom-in">
+          </div>
+
+          <div
+            class="hidden sm:block w-56 phone-mockup-frame shadow-2xl absolute -right-4 top-12 z-10 opacity-90 animate-float-reverse">
+            <img src="assets/screenshots/app-movil-riders/IMG_1359.PNG" alt="Radar de pedidos Pídetelo Rider"
+              class="w-full h-auto object-cover zoomable-image cursor-zoom-in">
+          </div>
+
+          <div
+            class="absolute -bottom-5 left-4 sm:-left-4 z-30 glass-panel p-3.5 rounded-2xl border border-slate-200 dark:border-white/10 shadow-2xl flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <div class="text-xs">
+              <span class="font-extrabold text-slate-900 dark:text-white block">App Pídetelo Rider</span>
+              <span class="text-slate-500 dark:text-slate-400 text-[10px]">Disponible ya en Google Play</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
     </div>
   </section>
 

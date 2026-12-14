@@ -1043,17 +1043,37 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                 ),
               ),
               GestureDetector(
-                onTap: () => widget.sessionService.toggleOnlineStatus(),
+                onTap: () {
+                  final isVerifiedRider =
+                      (rider?.isCertified == true) &&
+                      ((rider?.verificationStatus ?? 'pending') == 'verified');
+                  if (!isVerifiedRider) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          rider?.verificationStatus == 'rejected'
+                              ? 'Tu documentación fue rechazada. Reenvía tu cédula y selfie para poder conectarte.'
+                              : 'Tu cuenta está en revisión de seguridad. Podrás conectarte cuando el administrador la apruebe.',
+                        ),
+                        backgroundColor: rider?.verificationStatus == 'rejected'
+                            ? Colors.redAccent
+                            : Colors.amber.shade800,
+                      ),
+                    );
+                    return;
+                  }
+                  widget.sessionService.toggleOnlineStatus();
+                },
                 child: Container(
                   margin: const EdgeInsets.only(right: 12),
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                   decoration: BoxDecoration(
-                    color: (rider?.isOnline ?? true)
+                    color: ((rider?.isCertified == true) && (rider?.verificationStatus == 'verified') && (rider?.isOnline ?? true))
                         ? AppTheme.primary.withOpacity(0.15)
                         : Colors.redAccent.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: (rider?.isOnline ?? true)
+                      color: ((rider?.isCertified == true) && (rider?.verificationStatus == 'verified') && (rider?.isOnline ?? true))
                           ? AppTheme.primary.withOpacity(0.4)
                           : Colors.redAccent.withOpacity(0.4),
                     ),
@@ -1064,17 +1084,23 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: (rider?.isOnline ?? true) ? AppTheme.primary : Colors.redAccent,
+                          color: ((rider?.isCertified == true) && (rider?.verificationStatus == 'verified') && (rider?.isOnline ?? true))
+                              ? AppTheme.primary
+                              : (rider?.verificationStatus == 'rejected' ? Colors.redAccent : Colors.amber),
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        (rider?.isOnline ?? true) ? 'EN LÍNEA' : 'OFFLINE',
+                        (rider?.isCertified != true || rider?.verificationStatus != 'verified')
+                            ? (rider?.verificationStatus == 'rejected' ? 'RECHAZADO' : 'EN REVISIÓN')
+                            : ((rider?.isOnline ?? true) ? 'EN LÍNEA' : 'OFFLINE'),
                         style: GoogleFonts.outfit(
                           fontSize: 10,
                           fontWeight: FontWeight.w800,
-                          color: (rider?.isOnline ?? true) ? AppTheme.primary : Colors.redAccent,
+                          color: ((rider?.isCertified == true) && (rider?.verificationStatus == 'verified') && (rider?.isOnline ?? true))
+                              ? AppTheme.primary
+                              : (rider?.verificationStatus == 'rejected' ? Colors.redAccent : Colors.amber),
                         ),
                       ),
                     ],
@@ -1228,7 +1254,309 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
     );
   }
 
+  Widget _buildVerificationGateCard(RiderUser rider) {
+    final isRejected = rider.verificationStatus == 'rejected';
+    final accent = isRejected ? Colors.redAccent : Colors.amber.shade600;
+
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: _cardColor,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: accent.withOpacity(0.5), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: accent.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  isRejected ? Icons.gpp_bad_rounded : Icons.verified_user_rounded,
+                  color: accent,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isRejected ? 'Documentación Rechazada' : 'Verificación en Revisión',
+                      style: GoogleFonts.outfit(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: _textColor,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isRejected
+                          ? 'Corrige tus fotos para activar tu cuenta'
+                          : 'Aprobación manual pendiente antes de recibir órdenes',
+                      style: GoogleFonts.outfit(
+                        fontSize: 12,
+                        color: _mutedTextColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (rider.verificationScore != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: _innerBgColor,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _borderColor),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Pre-verificación IA biométrica',
+                    style: GoogleFonts.outfit(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: _mutedTextColor,
+                    ),
+                  ),
+                  Text(
+                    '${rider.verificationScore}/100',
+                    style: GoogleFonts.outfit(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: (rider.verificationScore ?? 0) >= 75
+                          ? AppTheme.primary
+                          : Colors.amber,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          Text(
+            isRejected
+                ? (rider.verificationNotes?.isNotEmpty == true
+                    ? 'Motivo: ${rider.verificationNotes}'
+                    : 'Tus documentos no pudieron ser validados. Por favor sube fotos nítidas de tu cédula y tu selfie frontal en vivo.')
+                : 'Tu cédula y selfie ya pasaron el filtro inicial y están siendo revisadas por el equipo administrador de Pídetelo. En cuanto sean aprobadas, podrás conectarte y recibir pedidos.',
+            style: GoogleFonts.outfit(
+              fontSize: 13,
+              height: 1.5,
+              color: _textColor,
+            ),
+          ),
+          const SizedBox(height: 18),
+          if (isRejected)
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () => _showResubmitDocumentsSheet(context),
+              icon: const Icon(Icons.upload_file_rounded, size: 18),
+              label: Text(
+                'Reenviar Cédula y Selfie',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.w800, fontSize: 14),
+              ),
+            )
+          else
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.primary,
+                side: BorderSide(color: AppTheme.primary.withOpacity(0.5)),
+                padding: const EdgeInsets.symmetric(vertical: 13),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                await widget.sessionService.refreshRiderVerificationStatus();
+                if (!mounted) return;
+                final nowCertified = widget.sessionService.currentRider?.isCertified == true;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      nowCertified
+                          ? '¡Tu cuenta ya fue aprobada! Ya puedes recibir órdenes.'
+                          : 'Tu solicitud sigue en revisión. Intenta de nuevo en unos minutos.',
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(
+                'Actualizar Estado de Verificación',
+                style: GoogleFonts.outfit(fontWeight: FontWeight.w700, fontSize: 13),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _showResubmitDocumentsSheet(BuildContext context) {
+    String? docBase64;
+    String? selfieBase64;
+    bool isSubmitting = false;
+    final picker = ImagePicker();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          Future<void> pickImg(bool isSelfie) async {
+            final XFile? picked = await picker.pickImage(
+              source: ImageSource.camera,
+              preferredCameraDevice: isSelfie ? CameraDevice.front : CameraDevice.rear,
+              imageQuality: 78,
+              maxWidth: 1200,
+            );
+            if (picked == null) return;
+            final bytes = await picked.readAsBytes();
+            final b64 = base64Encode(bytes);
+            setModalState(() {
+              if (isSelfie) {
+                selfieBase64 = b64;
+              } else {
+                docBase64 = b64;
+              }
+            });
+          }
+
+          return Padding(
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 20,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Reenviar Documentos KYC',
+                  style: GoogleFonts.outfit(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: _textColor,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Toma fotografías nítidas y con buena iluminación de tu cédula y tu rostro.',
+                  style: GoogleFonts.outfit(fontSize: 12.5, color: _mutedTextColor),
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: isSubmitting ? null : () => pickImg(false),
+                  icon: Icon(
+                    docBase64 != null ? Icons.check_circle_rounded : Icons.badge_rounded,
+                    color: docBase64 != null ? AppTheme.primary : _mutedTextColor,
+                  ),
+                  label: Text(
+                    docBase64 != null ? 'Cédula capturada ✓' : 'Tomar foto de Cédula',
+                    style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: _textColor),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: isSubmitting ? null : () => pickImg(true),
+                  icon: Icon(
+                    selfieBase64 != null ? Icons.check_circle_rounded : Icons.face_rounded,
+                    color: selfieBase64 != null ? AppTheme.primary : _mutedTextColor,
+                  ),
+                  label: Text(
+                    selfieBase64 != null ? 'Selfie capturada ✓' : 'Tomar Selfie en vivo',
+                    style: GoogleFonts.outfit(fontWeight: FontWeight.w700, color: _textColor),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  onPressed: (isSubmitting || docBase64 == null || selfieBase64 == null)
+                      ? null
+                      : () async {
+                          setModalState(() => isSubmitting = true);
+                          final ok = await widget.sessionService.resubmitVerificationDocuments(
+                            idDocumentBase64: docBase64!,
+                            selfieBase64: selfieBase64!,
+                          );
+                          if (!ctx.mounted) return;
+                          Navigator.of(ctx).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok
+                                    ? 'Documentos validados por IA y enviados a revisión.'
+                                    : (widget.sessionService.lastErrorMessage ??
+                                        'No se pudieron validar las imágenes.'),
+                              ),
+                              backgroundColor: ok ? AppTheme.primary : Colors.redAccent,
+                            ),
+                          );
+                        },
+                  child: isSubmitting
+                      ? const SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : Text(
+                          'Enviar para Verificación IA',
+                          style: GoogleFonts.outfit(fontWeight: FontWeight.w800),
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildRadarTab(DeliveryOrder? activeOrder, List<DeliveryOrder> availableOrders) {
+    final rider = widget.sessionService.currentRider;
+    final isVerifiedRider =
+        rider != null && rider.isCertified && rider.verificationStatus == 'verified';
+
+    if (rider != null && !isVerifiedRider) {
+      return RefreshIndicator(
+        onRefresh: () => widget.sessionService.refreshRiderVerificationStatus(),
+        color: AppTheme.primary,
+        backgroundColor: _cardColor,
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          children: [
+            _buildVerificationGateCard(rider),
+          ],
+        ),
+      );
+    }
+
     return RefreshIndicator(
       onRefresh: () => _riderService.fetchAvailableOrders(),
       color: AppTheme.primary,
@@ -2441,6 +2769,157 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
     );
   }
 
+  Widget _buildProfileVerificationCard(RiderUser rider) {
+    final isVerified = rider.isCertified && rider.verificationStatus == 'verified';
+    final isRejected = rider.verificationStatus == 'rejected';
+    final accentColor = isVerified
+        ? const Color(0xFF10B981)
+        : isRejected
+            ? const Color(0xFFEF4444)
+            : const Color(0xFFF59E0B);
+    final icon = isVerified
+        ? Icons.verified_user_rounded
+        : isRejected
+            ? Icons.gpp_bad_rounded
+            : Icons.hourglass_top_rounded;
+    final statusTitle = isVerified
+        ? 'Identidad Verificada'
+        : isRejected
+            ? 'Documentos Rechazados'
+            : 'Verificación en Revisión';
+    final statusSubtitle = isVerified
+        ? 'Tu cuenta está certificada y lista para recibir pedidos.'
+        : isRejected
+            ? (rider.verificationNotes != null && rider.verificationNotes!.trim().isNotEmpty
+                ? 'Motivo: ${rider.verificationNotes!.trim()}'
+                : 'Tus documentos no pudieron ser validados. Súbelos nuevamente para activar tu cuenta.')
+            : 'Nuestro equipo está validando tu cédula y selfie antes de habilitar los pedidos.';
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: _cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accentColor.withOpacity(0.45)),
+        boxShadow: [
+          BoxShadow(
+            color: accentColor.withOpacity(_isDark ? 0.08 : 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: accentColor.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: accentColor, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Estado de Verificación (KYC)',
+                      style: GoogleFonts.outfit(fontSize: 12, color: _mutedTextColor),
+                    ),
+                    Text(
+                      statusTitle,
+                      style: GoogleFonts.outfit(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: accentColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (rider.verificationScore != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: accentColor.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'IA ${rider.verificationScore}%',
+                    style: GoogleFonts.outfit(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: accentColor,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            statusSubtitle,
+            style: GoogleFonts.outfit(
+              fontSize: 13,
+              height: 1.4,
+              color: isRejected ? _textColor : _mutedTextColor,
+            ),
+          ),
+          if (!isVerified) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                if (isRejected)
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => _showResubmitDocumentsSheet(context),
+                      icon: const Icon(Icons.upload_file_rounded, size: 18),
+                      label: Text(
+                        'Subir documentos',
+                        style: GoogleFonts.outfit(fontWeight: FontWeight.w700),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: accentColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ),
+                if (isRejected) const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      await widget.sessionService.refreshRiderVerificationStatus();
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Estado de verificación actualizado')),
+                      );
+                    },
+                    icon: Icon(Icons.refresh_rounded, size: 18, color: _textColor),
+                    label: Text(
+                      'Actualizar estado',
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.w600, color: _textColor),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: _borderColor),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildProfileTab(RiderUser? rider) {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -2490,6 +2969,11 @@ class _RiderHomeScreenState extends State<RiderHomeScreen> {
           ),
         ),
         const SizedBox(height: 24),
+
+        if (rider != null) ...[
+          _buildProfileVerificationCard(rider),
+          const SizedBox(height: 16),
+        ],
 
         // Rating & Reviews Summary Card
         Container(

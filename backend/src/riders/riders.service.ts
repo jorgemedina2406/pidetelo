@@ -961,18 +961,30 @@ export class RidersService implements OnModuleInit {
     const verificationStatus = isApproved ? 'verified' : 'rejected';
     const isCertified = isApproved;
     const certifiedAt = isApproved ? new Date().toISOString() : null;
+    const cleanNotes = notes?.trim() || null;
 
-    // Actualizar en base de datos Supabase
-    const { data, error } = await sb.from('riders').update({
+    // Actualizar en base de datos Supabase (con fallback si aún no se corre migración 031)
+    let updateResult = await sb.from('riders').update({
       is_certified: isCertified,
       verification_status: verificationStatus,
       certified_at: certifiedAt,
+      verification_notes: cleanNotes,
       status: isApproved ? 'available' : 'offline',
     }).eq('id', id).select().maybeSingle();
 
-    if (error) {
-      console.error('[RidersService] Error actualizando verificación:', error.message);
-      throw new InternalServerErrorException(`Error al actualizar estado en base de datos: ${error.message}`);
+    if (updateResult.error && /verification_notes/i.test(updateResult.error.message)) {
+      console.warn('[RidersService] Columna verification_notes no existe aún (ejecuta migración 031). Reintentando sin ella.');
+      updateResult = await sb.from('riders').update({
+        is_certified: isCertified,
+        verification_status: verificationStatus,
+        certified_at: certifiedAt,
+        status: isApproved ? 'available' : 'offline',
+      }).eq('id', id).select().maybeSingle();
+    }
+
+    if (updateResult.error) {
+      console.error('[RidersService] Error actualizando verificación:', updateResult.error.message);
+      throw new InternalServerErrorException(`Error al actualizar estado en base de datos: ${updateResult.error.message}`);
     }
 
     // Actualizar en memoria local si existe
@@ -981,8 +993,9 @@ export class RidersService implements OnModuleInit {
       local.is_certified = isCertified;
       local.verification_status = verificationStatus;
       local.certified_at = certifiedAt;
+      local.verification_notes = cleanNotes;
+      local.status = isApproved ? 'available' : 'offline';
       if (isApproved) {
-        local.status = 'available';
         local.is_active = true;
       }
       this.saveToDisk();
@@ -993,8 +1006,9 @@ export class RidersService implements OnModuleInit {
       success: true,
       isCertified,
       verificationStatus,
+      verificationNotes: cleanNotes,
       message: isApproved ? 'Motorizado verificado y certificado exitosamente.' : 'Documentación rechazada.',
-      rider: data || local,
+      rider: updateResult.data || local,
     };
   }
 
@@ -1072,7 +1086,7 @@ export class RidersService implements OnModuleInit {
       throw new BadRequestException('Es indispensable adjuntar la foto del documento de identidad y la selfie frontal para la certificación de seguridad.');
     }
 
-    // --- PROCESO AUTOMÁTICO DE VERIFICACIÓN DE IDENTIDAD BIOMÉTRICA Y DOCUMENTAL ---
+    // --- PROCESO AUTOMÁTICO DE PRE-VERIFICACIÓN IA (KYC) + REVISIÓN MANUAL OBLIGATORIA ---
     const verification = await this.biometricVerification.verifyIdentity(
       docImg,
       selfieImg,
@@ -1080,11 +1094,29 @@ export class RidersService implements OnModuleInit {
       cleanNationalId,
     );
 
-    const isAiVerified = verification.isAiVerified === true;
-    const verificationScore = verification.score || (isAiVerified ? 96 : 70);
-    const verificationStatus = isAiVerified ? 'verified' : 'pending';
-    const isCertified = isAiVerified;
-    const certifiedAt = isAiVerified ? new Date().toISOString() : null;
+    const verificationScore = verification.score || (verification.isAiVerified ? 90 : 75);
+    const aiReport = {
+      isAiVerified: verification.isAiVerified === true,
+      isValid: verification.isValid === true,
+      score: verificationScore,
+      isDocumentValid: verification.isDocumentValid ?? true,
+      isSelfieValid: verification.isSelfieValid ?? true,
+      livenessOk: verification.livenessOk ?? true,
+      faceMatch: verification.faceMatch ?? null,
+      faceMatchScore: verification.faceMatchScore ?? null,
+      extractedName: verification.extractedName || '',
+      extractedNationalId: verification.extractedNationalId || '',
+      nameMatches: verification.nameMatches ?? null,
+      idMatches: verification.idMatches ?? null,
+      summary: verification.summary || verification.reason || '',
+      modelUsed: verification.modelUsed || 'local-cv',
+      checkedAt: verification.checkedAt || new Date().toISOString(),
+    };
+
+    // Todo nuevo rider queda en 'pending' e inactivo para órdenes hasta aprobación manual del Super Admin
+    const verificationStatus = 'pending';
+    const isCertified = false;
+    const certifiedAt: string | null = null;
 
     // Subir fotos reales a Supabase Storage (bucket merchant-assets/riders)
     const uploadedDocUrl = await this.uploadRiderAsset(docImg, `doc-${cleanNationalId}`);
@@ -1107,27 +1139,55 @@ export class RidersService implements OnModuleInit {
       branch_id: payload.branch_id
     } as any);
 
-    // 6. Actualizar certificación y fotos en Supabase
+    // 6. Persistir pre-verificación IA, fotos y estado pendiente en Supabase
     const riderId = created.id;
     const isIndependent = !payload.tenant_id;
 
-    const { error: updateErr } = await sb.from('riders').update({
+    let updateRes = await sb.from('riders').update({
       is_certified: isCertified,
       verification_status: verificationStatus,
       verification_score: verificationScore,
+      ai_verification_report: aiReport,
+      verification_notes: null,
       id_document_url: finalDocUrl,
       selfie_url: finalSelfieUrl,
       is_independent: isIndependent,
       certified_at: certifiedAt,
-      status: isCertified ? 'available' : 'offline',
+      status: 'offline',
       rating: 5.0,
       total_deliveries: 0,
       vehicle_model: cleanModel
     }).eq('id', riderId);
 
-    if (updateErr) {
-      console.error('[RidersService] Error actualizando certificación en Supabase:', updateErr.message);
-      throw new InternalServerErrorException(`No se pudo persistir la certificación en la base de datos: ${updateErr.message}`);
+    if (updateRes.error && /ai_verification_report|verification_notes/i.test(updateRes.error.message)) {
+      console.warn('[RidersService] Columnas KYC de migración 031 no existen aún; guardando campos base.');
+      updateRes = await sb.from('riders').update({
+        is_certified: isCertified,
+        verification_status: verificationStatus,
+        verification_score: verificationScore,
+        id_document_url: finalDocUrl,
+        selfie_url: finalSelfieUrl,
+        is_independent: isIndependent,
+        certified_at: certifiedAt,
+        status: 'offline',
+        rating: 5.0,
+        total_deliveries: 0,
+        vehicle_model: cleanModel
+      }).eq('id', riderId);
+    }
+
+    if (updateRes.error) {
+      console.error('[RidersService] Error actualizando certificación en Supabase:', updateRes.error.message);
+      throw new InternalServerErrorException(`No se pudo persistir la certificación en la base de datos: ${updateRes.error.message}`);
+    }
+
+    const localRec = this.localRiders.get(riderId);
+    if (localRec) {
+      localRec.is_certified = false;
+      localRec.verification_status = 'pending';
+      localRec.status = 'offline';
+      localRec.verification_score = verificationScore;
+      this.saveToDisk();
     }
 
     this.antiBot?.recordSuccessfulRegistration(clientIp);
@@ -1147,14 +1207,125 @@ export class RidersService implements OnModuleInit {
         isCertified,
         verificationStatus,
         verificationScore,
+        aiVerificationReport: aiReport,
         idDocumentUrl: finalDocUrl,
         selfieUrl: finalSelfieUrl,
         isIndependent,
         certifiedAt
       },
-      message: isCertified
-        ? 'Motorizado verificado y certificado exitosamente con Inteligencia Artificial.'
-        : 'Documentos recibidos y almacenados con éxito en la nube. Tu cuenta se encuentra en revisión de seguridad antes de su activación final.'
+      message: 'Documentos validados por IA y almacenados en la nube. Tu cuenta quedó en revisión manual del equipo de administración antes de poder recibir órdenes.'
+    };
+  }
+
+  async resubmitVerification(
+    id: string,
+    payload: { id_document_image: string; selfie_image: string }
+  ) {
+    const docImg = payload?.id_document_image || '';
+    const selfieImg = payload?.selfie_image || '';
+    if (!docImg || !selfieImg) {
+      throw new BadRequestException('Debes adjuntar la foto de tu cédula y tu selfie frontal.');
+    }
+
+    const sb = this.supabase.getClient();
+    const { data: existing, error: fetchErr } = await sb
+      .from('riders')
+      .select('id, name, national_id, resubmission_count')
+      .eq('id', id)
+      .maybeSingle();
+
+    if (fetchErr || !existing) {
+      throw new NotFoundException('No se encontró el perfil del repartidor.');
+    }
+
+    const verification = await this.biometricVerification.verifyIdentity(
+      docImg,
+      selfieImg,
+      existing.name || 'Repartidor',
+      existing.national_id || ''
+    );
+
+    const verificationScore = verification.score || (verification.isAiVerified ? 90 : 75);
+    const aiReport = {
+      isAiVerified: verification.isAiVerified === true,
+      isValid: verification.isValid === true,
+      score: verificationScore,
+      isDocumentValid: verification.isDocumentValid ?? true,
+      isSelfieValid: verification.isSelfieValid ?? true,
+      livenessOk: verification.livenessOk ?? true,
+      faceMatch: verification.faceMatch ?? null,
+      faceMatchScore: verification.faceMatchScore ?? null,
+      extractedName: verification.extractedName || '',
+      extractedNationalId: verification.extractedNationalId || '',
+      nameMatches: verification.nameMatches ?? null,
+      idMatches: verification.idMatches ?? null,
+      summary: verification.summary || verification.reason || '',
+      modelUsed: verification.modelUsed || 'local-cv',
+      checkedAt: verification.checkedAt || new Date().toISOString(),
+    };
+
+    const prefixId = (existing.national_id || id).toString().replace(/[^A-Za-z0-9_-]/g, '');
+    const finalDocUrl = await this.uploadRiderAsset(docImg, `doc-${prefixId}-re`);
+    const finalSelfieUrl = await this.uploadRiderAsset(selfieImg, `selfie-${prefixId}-re`);
+    const nextResubCount = Number(existing.resubmission_count || 0) + 1;
+
+    let updRes = await sb
+      .from('riders')
+      .update({
+        id_document_url: finalDocUrl,
+        selfie_url: finalSelfieUrl,
+        verification_score: verificationScore,
+        ai_verification_report: aiReport,
+        verification_notes: null,
+        is_certified: false,
+        verification_status: 'pending',
+        certified_at: null,
+        status: 'offline',
+        resubmission_count: nextResubCount,
+      })
+      .eq('id', id)
+      .select()
+      .maybeSingle();
+
+    if (updRes.error && /ai_verification_report|verification_notes|resubmission_count/i.test(updRes.error.message)) {
+      updRes = await sb
+        .from('riders')
+        .update({
+          id_document_url: finalDocUrl,
+          selfie_url: finalSelfieUrl,
+          verification_score: verificationScore,
+          is_certified: false,
+          verification_status: 'pending',
+          certified_at: null,
+          status: 'offline',
+        })
+        .eq('id', id)
+        .select()
+        .maybeSingle();
+    }
+
+    if (updRes.error) {
+      throw new InternalServerErrorException(`Error al reenviar documentación: ${updRes.error.message}`);
+    }
+
+    const local = this.localRiders.get(id);
+    if (local) {
+      local.is_certified = false;
+      local.verification_status = 'pending';
+      local.verification_notes = null;
+      local.verification_score = verificationScore;
+      local.status = 'offline';
+      this.saveToDisk();
+    }
+
+    this.ridersCache.invalidatePrefix('all:');
+    return {
+      success: true,
+      verificationStatus: 'pending',
+      isCertified: false,
+      verificationScore,
+      aiVerificationReport: aiReport,
+      message: 'Nuevos documentos validados por IA y enviados a revisión del Super Administrador.',
     };
   }
 
@@ -1361,6 +1532,11 @@ export class RidersService implements OnModuleInit {
     const nearbyRiders: any[] = [];
 
     allRiders.forEach((r: any) => {
+      // Solo mostrar motorizados verificados y certificados en el pool de despacho
+      if (r.is_certified !== true || (r.verification_status && r.verification_status !== 'verified')) {
+        return;
+      }
+
       const rTenant = r.tenant_id || (r as any).tenantId;
       const rBranch = r.branch_id || (r as any).branchId;
       const rRating = Number(r.rating != null ? r.rating : 5.0);

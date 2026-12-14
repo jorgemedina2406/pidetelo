@@ -639,8 +639,15 @@ export class OrdersService {
   async assignRider(orderId: string, riderId: string) {
     if (riderId) {
       const sb = this.supabase.getClient();
-      // 1. Validar que el motorizado no esté desconectado (offline)
-      const { data: rider } = await sb.from('riders').select('id, name, status').eq('id', riderId).maybeSingle();
+      // 1. Validar que el motorizado esté verificado/certificado y no esté desconectado (offline)
+      const { data: rider } = await sb
+        .from('riders')
+        .select('id, name, status, is_certified, verification_status')
+        .eq('id', riderId)
+        .maybeSingle();
+      if (rider && (rider.is_certified !== true || (rider.verification_status && rider.verification_status !== 'verified'))) {
+        throw new BadRequestException(`El motorizado ${rider.name || ''} aún no está verificado y certificado. Debe ser aprobado antes de recibir órdenes.`);
+      }
       if (rider && rider.status === 'offline') {
         throw new BadRequestException(`El motorizado ${rider.name || ''} está desconectado (offline) y no puede recibir pedidos.`);
       }

@@ -240,10 +240,20 @@ export class UsersService {
 
     // 4. Motorizados / Riders
     try {
-      const { data: riders, error: riderErr } = await client
+      let riderQuery = await client
         .from('riders')
-        .select('id, user_id, name, email, phone, status, vehicle_type, vehicle_plate, vehicle_model, created_at, is_certified, verification_status, id_document_url, selfie_url, tenants(name), branches(name)')
+        .select('id, user_id, name, email, phone, national_id, status, vehicle_type, vehicle_plate, vehicle_model, created_at, is_certified, verification_status, verification_score, ai_verification_report, verification_notes, id_document_url, selfie_url, tenants(name), branches(name)')
         .order('created_at', { ascending: false });
+
+      if (riderQuery.error && /ai_verification_report|verification_notes|verification_score/i.test(riderQuery.error.message)) {
+        riderQuery = await client
+          .from('riders')
+          .select('id, user_id, name, email, phone, national_id, status, vehicle_type, vehicle_plate, vehicle_model, created_at, is_certified, verification_status, id_document_url, selfie_url, tenants(name), branches(name)')
+          .order('created_at', { ascending: false }) as any;
+      }
+
+      const riders = riderQuery.data;
+      const riderErr = riderQuery.error;
 
       if (riderErr) {
         console.error('[UsersService] Error consultando riders:', riderErr.message);
@@ -261,6 +271,7 @@ export class UsersService {
             name: r.name || existing?.name,
             email: r.email || existing?.email,
             phone: r.phone || existing?.phone || 'N/A',
+            nationalId: r.national_id || '',
             role: 'RIDER',
             roleLabel: 'Motorizado / Repartidor',
             tenantName: tName || (r.is_independent ? 'Rider Independiente' : 'Flota Global Pídetelo'),
@@ -268,6 +279,9 @@ export class UsersService {
             isActive: r.status !== 'inactive' && r.status !== 'disabled',
             isCertified: r.is_certified ?? false,
             verificationStatus: r.verification_status || 'pending',
+            verificationScore: r.verification_score ?? null,
+            aiVerificationReport: r.ai_verification_report ?? null,
+            verificationNotes: r.verification_notes ?? null,
             idDocumentUrl: r.id_document_url || null,
             selfieUrl: r.selfie_url || null,
             createdAt: r.created_at || existing?.createdAt || new Date().toISOString()
@@ -577,36 +591,162 @@ export class UsersService {
   }
 
   async deletePlatformUser(id: string, email?: string) {
-    const cleanEmail = email?.toLowerCase().trim();
+    const client = this.supabase.getClient();
+    const cleanId = id?.trim();
+    let resolvedEmail = email?.toLowerCase().trim() || '';
 
-    if (id) this.localUsers.delete(id);
-    if (cleanEmail) {
+    const candidateIds = new Set<string>();
+    const authIdsToDelete = new Set<string>();
+    const riderRowIds = new Set<string>();
+    const isUuid = (val?: string) =>
+      !!val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+
+    if (cleanId) {
+      candidateIds.add(cleanId);
+      if (isUuid(cleanId)) authIdsToDelete.add(cleanId);
+    }
+
+    // 1. Resolver todos los IDs relacionados (riders.id, riders.user_id, profiles.id, collaborators.id) y el email real antes de borrar filas
+    try {
+      if (cleanId) {
+        const { data: riderById } = await client
+          .from('riders')
+          .select('id, user_id, email')
+          .or(`id.eq.${cleanId},user_id.eq.${cleanId}`);
+        for (const r of riderById || []) {
+          if (r.id) { candidateIds.add(r.id); riderRowIds.add(r.id); }
+          if (r.user_id) { candidateIds.add(r.user_id); authIdsToDelete.add(r.user_id); }
+          if (!resolvedEmail && r.email) resolvedEmail = String(r.email).toLowerCase().trim();
+        }
+
+        const { data: profileById } = await client
+          .from('profiles')
+          .select('id, email')
+          .eq('id', cleanId)
+          .maybeSingle();
+        if (profileById) {
+          if (profileById.id) { candidateIds.add(profileById.id); authIdsToDelete.add(profileById.id); }
+          if (!resolvedEmail && profileById.email) resolvedEmail = String(profileById.email).toLowerCase().trim();
+        }
+
+        const { data: collabById } = await client
+          .from('store_collaborators')
+          .select('id, email')
+          .eq('id', cleanId)
+          .maybeSingle();
+        if (collabById) {
+          if (collabById.id) candidateIds.add(collabById.id);
+          if (!resolvedEmail && collabById.email) resolvedEmail = String(collabById.email).toLowerCase().trim();
+        }
+      }
+
+      if (resolvedEmail) {
+        const { data: ridersByEmail } = await client
+          .from('riders')
+          .select('id, user_id')
+          .eq('email', resolvedEmail);
+        for (const r of ridersByEmail || []) {
+          if (r.id) { candidateIds.add(r.id); riderRowIds.add(r.id); }
+          if (r.user_id) { candidateIds.add(r.user_id); authIdsToDelete.add(r.user_id); }
+        }
+
+        const { data: profilesByEmail } = await client
+          .from('profiles')
+          .select('id')
+          .eq('email', resolvedEmail);
+        for (const p of profilesByEmail || []) {
+          if (p.id) { candidateIds.add(p.id); authIdsToDelete.add(p.id); }
+        }
+
+        const { data: collabsByEmail } = await client
+          .from('store_collaborators')
+          .select('id')
+          .eq('email', resolvedEmail);
+        for (const c of collabsByEmail || []) {
+          if (c.id) candidateIds.add(c.id);
+        }
+
+        // Buscar en Supabase Auth por email (paginado)
+        let page = 1;
+        while (true) {
+          const { data: authPage, error: listErr } = await client.auth.admin.listUsers({ page, perPage: 1000 });
+          if (listErr || !authPage?.users?.length) break;
+          for (const u of authPage.users) {
+            if (u.email?.toLowerCase().trim() === resolvedEmail) {
+              authIdsToDelete.add(u.id);
+              candidateIds.add(u.id);
+            }
+          }
+          if (authPage.users.length < 1000) break;
+          page++;
+        }
+      }
+    } catch (e: any) {
+      console.warn('[UsersService] Error resolviendo IDs previos al borrado:', e?.message || e);
+    }
+
+    // 2. Limpiar cachés locales (localUsers, riders_storage.json, push tokens)
+    for (const cid of candidateIds) {
+      this.localUsers.delete(cid);
+      this.removeLocalRiderRecord(cid, resolvedEmail);
+      this.removePushTokensForUser(cid);
+    }
+    if (resolvedEmail) {
+      this.removeLocalRiderRecord(cleanId || '', resolvedEmail);
       for (const [k, u] of this.localUsers.entries()) {
-        if (u.email?.toLowerCase() === cleanEmail) {
+        if (u.email?.toLowerCase().trim() === resolvedEmail) {
           this.localUsers.delete(k);
         }
       }
     }
     this.saveToDisk();
 
-    const client = this.supabase.getClient();
-    try {
-      if (id) await client.auth.admin.deleteUser(id);
-    } catch (_) {}
-    try {
-      if (id) await client.from('profiles').delete().eq('id', id);
-      if (cleanEmail) await client.from('profiles').delete().eq('email', cleanEmail);
-    } catch (_) {}
-    try {
-      if (id) await client.from('store_collaborators').delete().eq('id', id);
-      if (cleanEmail) await client.from('store_collaborators').delete().eq('email', cleanEmail);
-    } catch (_) {}
-    try {
-      if (id) await client.from('riders').delete().eq('id', id);
-      if (cleanEmail) await client.from('riders').delete().eq('email', cleanEmail);
-    } catch (_) {}
+    // 3. Eliminar registros dependientes en BD ANTES de borrar de Supabase Auth (evita bloqueos por FK)
+    for (const rId of riderRowIds) {
+      try { await client.from('orders').update({ rider_id: null }).eq('rider_id', rId); } catch (_) {}
+    }
 
-    return { success: true, message: 'Usuario purgado y eliminado correctamente de toda la plataforma' };
+    for (const cid of candidateIds) {
+      try { await client.from('riders').delete().eq('id', cid); } catch (_) {}
+      try { await client.from('riders').delete().eq('user_id', cid); } catch (_) {}
+      try { await client.from('store_collaborators').delete().eq('id', cid); } catch (_) {}
+      try { await client.from('customer_favorites').delete().eq('user_id', cid); } catch (_) {}
+      try { await client.from('customer_carts').delete().eq('user_id', cid); } catch (_) {}
+      try { await client.from('customer_profiles').delete().eq('id', cid); } catch (_) {}
+      try { await client.from('profiles').delete().eq('id', cid); } catch (_) {}
+    }
+
+    if (resolvedEmail) {
+      try { await client.from('riders').delete().eq('email', resolvedEmail); } catch (_) {}
+      try { await client.from('store_collaborators').delete().eq('email', resolvedEmail); } catch (_) {}
+      try { await client.from('customer_carts').delete().eq('user_email', resolvedEmail); } catch (_) {}
+      try { await client.from('customer_profiles').delete().eq('email', resolvedEmail); } catch (_) {}
+      try { await client.from('profiles').delete().eq('email', resolvedEmail); } catch (_) {}
+    }
+
+    // 4. Eliminar definitivamente de Supabase Authentication
+    const deletedAuthIds: string[] = [];
+    for (const authId of authIdsToDelete) {
+      try {
+        const { error: delAuthErr } = await client.auth.admin.deleteUser(authId);
+        if (delAuthErr) {
+          const msg = delAuthErr.message || '';
+          if (!/not found/i.test(msg)) {
+            console.error(`[UsersService] Error en auth.admin.deleteUser(${authId}):`, msg);
+          }
+        } else {
+          deletedAuthIds.push(authId);
+        }
+      } catch (e: any) {
+        console.error(`[UsersService] Excepción en auth.admin.deleteUser(${authId}):`, e?.message || e);
+      }
+    }
+
+    return {
+      success: true,
+      deletedAuthIds,
+      message: 'Usuario purgado y eliminado correctamente de toda la plataforma',
+    };
   }
 
   async togglePlatformUserActive(id: string, email: string | undefined, isActive: boolean) {

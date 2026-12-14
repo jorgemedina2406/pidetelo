@@ -57,6 +57,8 @@ class RiderUser {
   final double rating;
   final bool isCertified;
   final String verificationStatus;
+  final String? verificationNotes;
+  final int? verificationScore;
   final String? idDocumentUrl;
   final String? selfieUrl;
   final List<RiderPaymentAccount> paymentAccounts;
@@ -75,6 +77,8 @@ class RiderUser {
     this.rating = 5.0,
     this.isCertified = false,
     this.verificationStatus = 'pending',
+    this.verificationNotes,
+    this.verificationScore,
     this.idDocumentUrl,
     this.selfieUrl,
     this.paymentAccounts = const [],
@@ -94,6 +98,8 @@ class RiderUser {
     double? rating,
     bool? isCertified,
     String? verificationStatus,
+    String? verificationNotes,
+    int? verificationScore,
     String? idDocumentUrl,
     String? selfieUrl,
     List<RiderPaymentAccount>? paymentAccounts,
@@ -112,6 +118,8 @@ class RiderUser {
       rating: rating ?? this.rating,
       isCertified: isCertified ?? this.isCertified,
       verificationStatus: verificationStatus ?? this.verificationStatus,
+      verificationNotes: verificationNotes ?? this.verificationNotes,
+      verificationScore: verificationScore ?? this.verificationScore,
       idDocumentUrl: idDocumentUrl ?? this.idDocumentUrl,
       selfieUrl: selfieUrl ?? this.selfieUrl,
       paymentAccounts: paymentAccounts ?? this.paymentAccounts,
@@ -132,6 +140,8 @@ class RiderUser {
         'rating': rating,
         'isCertified': isCertified,
         'verificationStatus': verificationStatus,
+        'verificationNotes': verificationNotes,
+        'verificationScore': verificationScore,
         'idDocumentUrl': idDocumentUrl,
         'selfieUrl': selfieUrl,
         'paymentAccounts': paymentAccounts.map((a) => a.toJson()).toList(),
@@ -160,6 +170,8 @@ class RiderUser {
       rating: (json['rating'] as num?)?.toDouble() ?? 5.0,
       isCertified: json['isCertified'] ?? json['is_certified'] ?? false,
       verificationStatus: json['verificationStatus'] ?? json['verification_status'] ?? 'pending',
+      verificationNotes: json['verificationNotes'] ?? json['verification_notes'],
+      verificationScore: (json['verificationScore'] ?? json['verification_score'] as num?)?.toInt(),
       idDocumentUrl: json['idDocumentUrl'] ?? json['id_document_url'],
       selfieUrl: json['selfieUrl'] ?? json['selfie_url'],
       paymentAccounts: accounts,

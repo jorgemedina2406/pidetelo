@@ -5,6 +5,18 @@ export interface VerificationResult {
   score: number;
   reason?: string;
   isAiVerified?: boolean;
+  isDocumentValid?: boolean;
+  isSelfieValid?: boolean;
+  faceMatch?: boolean;
+  faceMatchScore?: number;
+  livenessOk?: boolean;
+  extractedName?: string;
+  extractedNationalId?: string;
+  nameMatches?: boolean;
+  idMatches?: boolean;
+  summary?: string;
+  modelUsed?: string;
+  checkedAt?: string;
 }
 
 @Injectable()
@@ -79,7 +91,12 @@ export class BiometricVerificationService {
       isValid: true,
       score: 75,
       isAiVerified: false,
-      reason: 'Fotos recibidas y almacenadas para auditoría y revisión (sin clave de IA Gemini configurada).'
+      isDocumentValid: true,
+      isSelfieValid: true,
+      livenessOk: true,
+      summary: 'Validación IA no disponible; fotos recibidas para revisión manual.',
+      checkedAt: new Date().toISOString(),
+      reason: 'Fotos recibidas y almacenadas para auditoría y revisión manual.'
     };
   }
 
@@ -219,7 +236,7 @@ export class BiometricVerificationService {
   }
 
   /**
-   * Validación avanzada con Gemini Vision API (Google Gemini 1.5 / 2.0 Flash)
+   * Validación avanzada KYC con Gemini Vision API (Gemini 2.5 / 2.0 Flash)
    */
   private async verifyWithGeminiVision(
     docBase64: string,
@@ -228,27 +245,36 @@ export class BiometricVerificationService {
     nationalId: string,
     apiKey: string
   ): Promise<VerificationResult> {
-    const models = ['gemini-1.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash-latest'];
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
     let lastError = '';
 
-    const prompt = `Analiza con estricto rigor estas dos imágenes enviadas para certificar a un nuevo repartidor motorizado en la plataforma de delivery Pídetelo:
-- Imagen 1 (Documento): Debe ser una Cédula de Identidad o Documento de Identificación oficial (ej. Cédula venezolana, DNI, Licencia de Conducir con foto).
-  -> RECHAZA INMEDIATAMENTE si es un teclado, comida, pantalla de celular/PC, mascota, paisaje, pared, objeto cualquiera, selfie, foto de internet, o si es totalmente ilegible/borrosa.
+    const prompt = `Eres un oficial experto de verificación KYC para la plataforma de delivery Pídetelo. Analiza con estricto rigor estas dos imágenes:
+- Imagen 1 (Documento): Debe ser una Cédula de Identidad, DNI, Pasaporte o Licencia de Conducir oficial con foto y texto legible.
+  -> RECHAZA INMEDIATAMENTE (isDocumentValid=false) si es un teclado, comida, pantalla de celular/PC, mascota, paisaje, pared, objeto, selfie, foto de internet o es ilegible/borrosa.
 - Imagen 2 (Selfie): Debe ser una fotografía selfie real y en vivo de un rostro humano visible de frente.
-  -> RECHAZA INMEDIATAMENTE si no hay un rostro humano claro, o si es una pared, techo, teclado, meme, objeto o captura de un documento.
-- Concordancia: ¿El rostro de la selfie corresponde a una persona real y coincide razonablemente con la foto del documento?
+  -> RECHAZA INMEDIATAMENTE (isSelfieValid=false o livenessOk=false) si no hay rostro humano claro, o si es una foto tomada a una pantalla/monitor, foto impresa, pared, techo, teclado o meme.
+- Biometría facial: Compara el rostro del documento con el rostro de la selfie y estima faceMatch (true/false) y faceMatchScore (0-100).
+- OCR y consistencia: Extrae el nombre y número de cédula/documento visibles en la Imagen 1 (extractedName, extractedNationalId) y evalúa si coinciden razonablemente con los datos declarados (nameMatches, idMatches).
 
-Datos esperados:
-Nombre del repartidor: "${name}"
-Cédula de Identidad: "${nationalId}"
+Datos declarados por el aspirante:
+Nombre: "${name}"
+Cédula / Documento: "${nationalId}"
 
 Responde ÚNICAMENTE un objeto JSON válido con este formato exacto:
 {
   "isValid": true o false,
-  "score": número entero entre 0 y 100,
+  "score": número entero 0-100,
   "isDocumentValid": true o false,
   "isSelfieValid": true o false,
-  "reason": "Explicación clara y concisa en español si alguna imagen es rechazada (ej: 'La foto adjunta como cédula no es un documento oficial sino un teclado/objeto'), o vacía si ambas fotos son legítimas"
+  "livenessOk": true o false,
+  "faceMatch": true o false,
+  "faceMatchScore": número entero 0-100,
+  "extractedName": "nombre leído en el documento o vacío",
+  "extractedNationalId": "número de documento leído o vacío",
+  "nameMatches": true o false,
+  "idMatches": true o false,
+  "summary": "Resumen breve en español para el administrador (ej: Cédula y selfie legítimas, coincidencia facial 92%, cédula coincide).",
+  "reason": "Explicación clara en español si se rechaza alguna imagen, o vacío si pasa"
 }`;
 
     const docMime = this.detectMimeType(docBase64);
@@ -297,15 +323,33 @@ Responde ÚNICAMENTE un objeto JSON válido con este formato exacto:
         }
 
         const parsed = JSON.parse(cleanJson);
-        const isValid = Boolean(parsed.isValid);
+        const isDocumentValid = parsed.isDocumentValid !== undefined ? Boolean(parsed.isDocumentValid) : Boolean(parsed.isValid);
+        const isSelfieValid = parsed.isSelfieValid !== undefined ? Boolean(parsed.isSelfieValid) : Boolean(parsed.isValid);
+        const livenessOk = parsed.livenessOk !== undefined ? Boolean(parsed.livenessOk) : isSelfieValid;
+        const faceMatchScore = Number(parsed.faceMatchScore ?? (parsed.faceMatch ? 90 : 35));
+        const faceMatch = parsed.faceMatch !== undefined ? Boolean(parsed.faceMatch) : faceMatchScore >= 55;
+        const hardFail = !isDocumentValid || !isSelfieValid || !livenessOk || (!faceMatch && faceMatchScore < 45);
+        const isValid = !hardFail && Boolean(parsed.isValid);
         const reason = parsed.reason ? String(parsed.reason).trim() : undefined;
-        const score = Number(parsed.score || (isValid ? 96 : 30));
+        const score = Number(parsed.score ?? (isValid ? Math.max(75, faceMatchScore) : 30));
 
         return {
           isValid,
           score,
           reason: !isValid ? (reason || 'Las fotografías no superaron la verificación biométrica y documental de seguridad.') : undefined,
           isAiVerified: true,
+          isDocumentValid,
+          isSelfieValid,
+          livenessOk,
+          faceMatch,
+          faceMatchScore,
+          extractedName: parsed.extractedName ? String(parsed.extractedName).trim() : '',
+          extractedNationalId: parsed.extractedNationalId ? String(parsed.extractedNationalId).trim() : '',
+          nameMatches: parsed.nameMatches !== undefined ? Boolean(parsed.nameMatches) : undefined,
+          idMatches: parsed.idMatches !== undefined ? Boolean(parsed.idMatches) : undefined,
+          summary: parsed.summary ? String(parsed.summary).trim() : undefined,
+          modelUsed: model,
+          checkedAt: new Date().toISOString(),
         };
       } catch (err: any) {
         lastError = err.message;

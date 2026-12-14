@@ -819,9 +819,9 @@ detectMerchantGps(): void {
     });
   }
 
-  onVerifyRiderCertification(event: { riderId: string; isApproved: boolean }): void {
+  onVerifyRiderCertification(event: { riderId: string; isApproved: boolean; notes?: string }): void {
     const action = event.isApproved ? 'Aprobado y Certificado' : 'Rechazado';
-    this.api.verifyRiderCertification(event.riderId, event.isApproved).subscribe({
+    this.api.verifyRiderCertification(event.riderId, event.isApproved, event.notes).subscribe({
       next: () => {
         this.showToast('success', `Repartidor ${action}`, `El estado del repartidor ha sido actualizado exitosamente.`);
         this.loadPlatformUsers();

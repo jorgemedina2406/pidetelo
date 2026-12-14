@@ -94,6 +94,15 @@ export class RidersController {
     return this.ridersService.verifyCertification(id, body.isApproved, body.notes);
   }
 
+  @Post(':id/resubmit-verification')
+  @ApiOperation({ summary: 'Reenviar cédula y selfie para nueva verificación IA y revisión manual' })
+  resubmitVerification(
+    @Param('id') id: string,
+    @Body() body: { id_document_image: string; selfie_image: string },
+  ) {
+    return this.ridersService.resubmitVerification(id, body);
+  }
+
   @Post()
   @ApiOperation({ summary: 'Registrar nuevo repartidor con credenciales' })
   create(
