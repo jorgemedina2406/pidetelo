@@ -326,7 +326,7 @@
             <path
               d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-1.0007 0-.5512.4482-1.0006.9993-1.0006.5521 0 1.0003.4494 1.0003 1.0006 0 .5521-.4482 1.0007-1.0003 1.0007m-11.046 0c-.5511 0-.9993-.4486-.9993-1.0007 0-.5512.4482-1.0006.9993-1.0006.5521 0 1.0003.4494 1.0003 1.0006 0 .5521-.4482 1.0007-1.0003 1.0007m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5838 8.4116 13.854 8.134 12 8.134c-1.854 0-3.5838.2776-5.1368.8157L4.8409 5.4467a.416.416 0 00-.5676-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.1021-2.6889-7.5743-6.1185-9.4396" />
           </svg>
-          <span>Apps Móviles (Próximamente)</span>
+          <span>Descargar Apps</span>
         </button>
         <a href="#contacto"
           class="mobile-nav-link w-full py-3 rounded-xl bg-gradient-to-r from-brand-500 to-amber-500 text-white text-xs font-black text-center shadow-lg shadow-brand-500/25 flex items-center justify-center gap-2">
@@ -394,12 +394,13 @@
             </a>
 
             <div class="flex flex-wrap items-center gap-3">
-              <button type="button"
-                class="open-download-modal transition-transform hover:scale-105 active:scale-95 inline-block cursor-pointer"
-                title="Próximamente en Google Play">
-                <img src="assets/images/download-button-play.svg" alt="Próximamente en Google Play"
+              <a href="https://play.google.com/store/apps/details?id=com.pidetelo.customer"
+                target="_blank" rel="noopener noreferrer"
+                class="transition-transform hover:scale-105 active:scale-95 inline-block cursor-pointer"
+                title="Descargar en Google Play">
+                <img src="assets/images/download-button-play.svg" alt="Descargar en Google Play"
                   class="h-12 w-auto rounded-xl shadow-md" />
-              </button>
+              </a>
               <button type="button"
                 class="open-download-modal transition-transform hover:scale-105 active:scale-95 inline-block cursor-pointer"
                 title="Próximamente en App Store">
@@ -1611,9 +1612,11 @@
           </button>
           <div
             class="faq-content hidden p-5 pt-0 text-xs text-slate-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-white/5">
-            Nuestras aplicaciones móviles para Clientes y Repartidores estarán disponibles próximamente en Google Play
-            Store y Apple App Store. Mientras tanto, puedes usar nuestra plataforma web y el bot de WhatsApp o escribir a
-            nuestro soporte oficial.
+            Nuestras aplicaciones móviles para Android ya están disponibles en Google Play Store:
+            <a href="https://play.google.com/store/apps/details?id=com.pidetelo.customer" target="_blank" rel="noopener noreferrer" class="text-brand-500 font-bold hover:underline">App Clientes</a>
+            y
+            <a href="https://play.google.com/store/apps/details?id=com.pidetelo.rider" target="_blank" rel="noopener noreferrer" class="text-brand-500 font-bold hover:underline">App Repartidores (Pídetelo Rider)</a>.
+            La versión para Apple App Store (iOS) estará disponible próximamente; mientras tanto, desde iPhone puedes usar nuestra plataforma web y el bot de WhatsApp o escribir a nuestro soporte oficial.
           </div>
         </div>
 
@@ -1864,20 +1867,21 @@
       </button>
 
       <div>
-        <span class="text-brand-500 font-extrabold text-xs uppercase tracking-widest">Próximamente en Tiendas Oficiales</span>
+        <span class="text-brand-500 font-extrabold text-xs uppercase tracking-widest">Disponible en Google Play</span>
         <h3 class="font-heading font-black text-2xl text-slate-900 dark:text-white mt-1">
-          Apps de Pídetelo — Próximamente
+          Descarga las Apps de Pídetelo
         </h3>
         <p class="text-xs text-slate-500 dark:text-slate-300 mt-1 leading-relaxed">
-          Actualmente estamos finalizando la publicación oficial en Google Play Store y Apple App Store. ¡Muy pronto podrás descargarlas!
+          Descarga nuestras aplicaciones oficiales para Android directamente desde Google Play Store. La versión para iOS estará disponible muy pronto.
         </p>
       </div>
 
-      <!-- Opciones Próximamente con Logos SVG Oficiales -->
+      <!-- Opciones de Descarga con Logos SVG Oficiales -->
       <div class="space-y-3">
         <!-- App Cliente Android -->
-        <div
-          class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 shadow-xs">
+        <a href="https://play.google.com/store/apps/details?id=com.pidetelo.customer"
+          target="_blank" rel="noopener noreferrer"
+          class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all group flex items-center justify-between gap-3 shadow-xs">
           <div class="flex items-center gap-3 min-w-0">
             <img src="assets/images/download-button-play.svg" alt="Google Play Store"
               class="h-10 w-auto rounded-lg shadow-xs shrink-0" />
@@ -1889,8 +1893,28 @@
             </div>
           </div>
           <span
-            class="px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold text-[11px] shrink-0">Próximamente</span>
-        </div>
+            class="px-3 py-1 rounded-full bg-emerald-500 text-white font-bold text-[11px] shrink-0 group-hover:bg-emerald-600 transition-colors">Descargar</span>
+        </a>
+
+        <!-- App Repartidores Android -->
+        <a href="https://play.google.com/store/apps/details?id=com.pidetelo.rider"
+          target="_blank" rel="noopener noreferrer"
+          class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-emerald-500/50 hover:bg-emerald-500/5 transition-all group flex items-center justify-between gap-3 shadow-xs">
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              class="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-500 flex items-center justify-center font-black text-sm shrink-0">
+              🛵
+            </div>
+            <div class="min-w-0">
+              <div class="font-bold text-xs text-slate-900 dark:text-white truncate">
+                App Repartidores (Pídetelo Rider)
+              </div>
+              <div class="text-[10px] text-slate-500 dark:text-slate-400">Google Play Store (Android)</div>
+            </div>
+          </div>
+          <span
+            class="px-3 py-1 rounded-full bg-emerald-500 text-white font-bold text-[11px] shrink-0 group-hover:bg-emerald-600 transition-colors">Descargar</span>
+        </a>
 
         <!-- App Cliente iOS -->
         <div
@@ -1908,30 +1932,11 @@
           <span
             class="px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold text-[11px] shrink-0">Próximamente</span>
         </div>
-
-        <!-- App Repartidores -->
-        <div
-          class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 shadow-xs">
-          <div class="flex items-center gap-3 min-w-0">
-            <div
-              class="w-10 h-10 rounded-xl bg-orange-500/15 text-orange-500 flex items-center justify-center font-black text-sm shrink-0">
-              🛵
-            </div>
-            <div class="min-w-0">
-              <div class="font-bold text-xs text-slate-900 dark:text-white truncate">
-                App Repartidores (Pídetelo Rider)
-              </div>
-              <div class="text-[10px] text-slate-500 dark:text-slate-400">Google Play & App Store</div>
-            </div>
-          </div>
-          <span
-            class="px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold text-[11px] shrink-0">Próximamente</span>
-        </div>
       </div>
 
       <div
         class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-900/40 p-3.5 rounded-xl border border-slate-200 dark:border-white/5 leading-relaxed">
-        Mientras lanzamos oficialmente en tiendas, ya puedes explorar comercios, pedir o afiliar tu negocio desde nuestra plataforma web y WhatsApp.
+        ¿Usas iOS? Mientras lanzamos en App Store, puedes explorar comercios y pedir desde nuestra plataforma web en <a href="https://app.pidetelo.app" target="_blank" rel="noopener noreferrer" class="text-brand-500 font-bold hover:underline">app.pidetelo.app</a>.
       </div>
 
       <button type="button"
