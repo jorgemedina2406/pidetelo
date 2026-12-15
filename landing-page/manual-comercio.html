@@ -979,6 +979,35 @@
       }
     }
 
+    .icon-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ico {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .ico-lg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #10b981;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
     /* Print / PDF */
     @media print {
       .topbar, .sidebar, .sidebar-backdrop, .sim-toolbar, .module-tabs, .btn-ghost, .btn-primary, .btn-emerald {
@@ -1029,7 +1058,7 @@
         </div>
 
         <button id="themeToggleBtn" class="btn-ghost" type="button" title="Cambiar tema claro/oscuro">
-          <span id="themeIcon">🌙</span>
+          <span id="themeIcon" style="display:inline-flex;align-items:center;"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
           <span class="btn-label-hide-sm" id="themeLabel">Oscuro</span>
         </button>
 
@@ -1047,27 +1076,33 @@
       <div class="sidebar-label">Contenido del Manual</div>
       <nav class="nav-list">
         <a class="nav-link active" href="#inicio">
-          <span>🏠</span><span>Inicio y Vista General</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Inicio y Vista General</span>
         </a>
         <a class="nav-link" href="#checklist">
-          <span>✅</span><span>Primeros Pasos</span><span id="sideChecklistBadge" class="nav-badge">0/6</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span>Primeros Pasos</span><span id="sideChecklistBadge" class="nav-badge">0/6</span>
         </a>
         <a class="nav-link" href="#barra-superior">
-          <span>🎛️</span><span>Barra Superior y Alertas</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>Barra Superior y Alertas</span>
         </a>
         <a class="nav-link" href="#simulador">
-          <span>🧪</span><span>Simulador de Comandas</span><span class="nav-badge">Demo</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Simulador de Comandas</span><span class="nav-badge">Demo</span>
         </a>
         <a class="nav-link" href="#modulos">
-          <span>🧩</span><span>Los 11 Módulos</span><span class="nav-badge">11</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Los 11 Módulos</span><span class="nav-badge">11</span>
         </a>
         <a class="nav-link" href="#faq">
-          <span>❓</span><span>Preguntas Frecuentes</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span>Preguntas Frecuentes</span>
         </a>
       </nav>
 
       <div class="sidebar-tip">
-        <strong>💡 Regla de Oro al Iniciar</strong>
+        <strong class="icon-inline"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2z"/></svg> Regla de Oro al Iniciar</strong>
         Configura primero al menos <strong>1 método de pago válido</strong> en <em>Marca &amp; Moneda</em>; sin él, tu tienda no será visible en el catálogo de clientes.
       </div>
     </aside>
@@ -1080,7 +1115,7 @@
 
       <!-- 1. HERO -->
       <section id="inicio" class="card hero-card searchable-section" data-keywords="inicio bienvenida comercio panel administracion pidetelo multi sucursal">
-        <span class="pill pill-brand">🏪 Guía Oficial para Comercios Aliados</span>
+        <span class="pill pill-brand"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/></svg> Guía Oficial para Comercios Aliados</span>
         <h1>Bienvenido al Panel de Administración de tu Comercio</h1>
         <p class="lead">
           Aquí controlas tus pedidos en vivo, menú, precios en USD y Bolívares (tasa BCV/Paralelo), flota de motorizados, sucursales, cupones y Bot de WhatsApp desde cualquier PC, tablet o teléfono.
@@ -1088,19 +1123,19 @@
 
         <div class="hero-stats">
           <div class="stat-box">
-            <strong>⚡ Comandas en Vivo</strong>
+            <strong class="icon-inline"><svg class="ico" style="color:var(--brand);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Comandas en Vivo</strong>
             <span>Recibe alertas sonoras y avanza pedidos de Recibido → Cocina → En Camino.</span>
           </div>
           <div class="stat-box">
-            <strong>💱 Tasa BCV / Paralelo</strong>
+            <strong class="icon-inline"><svg class="ico" style="color:var(--emerald);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Tasa BCV / Paralelo</strong>
             <span>Sincroniza el dólar con un clic y muestra montos exactos en Bs.</span>
           </div>
           <div class="stat-box">
-            <strong>🛵 Flota + Red Libre</strong>
+            <strong class="icon-inline"><svg class="ico" style="color:var(--blue);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg> Flota + Red Libre</strong>
             <span>Usa tus propios motorizados o asigna repartidores verificados de Pídetelo.</span>
           </div>
           <div class="stat-box">
-            <strong>🤖 WhatsApp Bot 24/7</strong>
+            <strong class="icon-inline"><svg class="ico" style="color:var(--emerald);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> WhatsApp Bot 24/7</strong>
             <span>Responde clientes automáticamente y toma el control humano cuando quieras.</span>
           </div>
         </div>
@@ -1110,7 +1145,7 @@
       <section id="checklist" class="card searchable-section" data-keywords="checklist puesta en marcha configuracion inicial pago movil alertas tasa bcv logo catalogo recibir pedidos">
         <div class="section-head">
           <div>
-            <h2>✅ Checklist de Puesta en Marcha</h2>
+            <h2 class="icon-inline"><svg class="ico-lg" style="color:var(--emerald);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Checklist de Puesta en Marcha</h2>
             <p class="lead">Completa estos 6 pasos antes de abrir tu tienda al público. Tu progreso se guarda automáticamente en este dispositivo.</p>
           </div>
           <div class="progress-wrap">
@@ -1172,12 +1207,12 @@
 
       <!-- 3. BARRA SUPERIOR Y ALERTAS -->
       <section id="barra-superior" class="card searchable-section" data-keywords="barra superior header sede principal acceso sede alertas notificaciones pausar tienda banners vencimiento">
-        <h2>🎛️ Controles de la Barra Superior y Alertas del Sistema</h2>
+        <h2 class="icon-inline"><svg class="ico-lg" style="color:var(--brand);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg> Controles de la Barra Superior y Alertas del Sistema</h2>
         <p class="lead">En la parte superior de tu pantalla siempre tendrás estos 3 indicadores rápidos por sucursal:</p>
 
         <div class="controls-preview">
           <div class="control-card">
-            <span class="mock-pill">🏪 Mi Sede · <strong>Sede Principal</strong></span>
+            <span class="mock-pill"><svg class="ico" style="color:var(--brand);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/></svg> Mi Sede · <strong>Sede Principal</strong></span>
             <h3>Indicador de Sede Activa</h3>
             <p style="margin:0;font-size:12px;color:var(--text-muted);">
               Muestra si estás operando como <strong>Sede Principal</strong> o con credenciales exclusivas de una sucursal (<strong>Acceso Sede</strong> con candado ámbar).
@@ -1185,7 +1220,7 @@
           </div>
 
           <div class="control-card">
-            <span class="mock-pill" style="border-color:var(--brand-border);color:var(--brand-dark);">🔔 Alertas PC/Móvil Activas</span>
+            <span class="mock-pill" style="border-color:var(--brand-border);color:var(--brand-dark);"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Alertas PC/Móvil Activas</span>
             <h3>Notificaciones de Pedidos</h3>
             <p style="margin:0;font-size:12px;color:var(--text-muted);">
               Si aparece en ámbar (<em>Activar Alertas</em>), púlsalo una vez para habilitar notificaciones nativas con sonido en tu computadora o celular.
@@ -1193,7 +1228,7 @@
           </div>
 
           <div class="control-card">
-            <span class="mock-pill" style="border-color:var(--emerald-border);color:#047857;">🟢 Recibiendo Pedidos · Activa</span>
+            <span class="mock-pill" style="border-color:var(--emerald-border);color:#047857;"><span class="status-dot"></span> Recibiendo Pedidos · Activa</span>
             <h3>Interruptor Abrir / Pausar Sede</h3>
             <p style="margin:0;font-size:12px;color:var(--text-muted);">
               ¿Se llenó la cocina o cerraron por hoy? Haz clic aquí para cambiar a <strong>Sede Pausada</strong> al instante y reactívala cuando estés listo.
@@ -1203,15 +1238,15 @@
 
         <div class="banner-list">
           <div class="banner-item" style="background:var(--amber-soft);border-color:var(--amber-border);">
-            <strong>⚠️ Alerta: "Métodos de pago no configurados o incompletos"</strong>
+            <strong class="icon-inline"><svg class="ico" style="color:var(--amber);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Alerta: "Métodos de pago no configurados o incompletos"</strong>
             <span>Tu sucursal permanecerá oculta en el catálogo hasta que configures al menos un método de pago válido en <em>Marca &amp; Moneda</em>.</span>
           </div>
           <div class="banner-item" style="background:var(--blue-soft);border-color:var(--blue-border);">
-            <strong>🔄 Banner Azul: "Nueva versión del panel disponible"</strong>
+            <strong class="icon-inline"><svg class="ico" style="color:var(--blue);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Banner Azul: "Nueva versión del panel disponible"</strong>
             <span>Haz clic en <em>Actualizar ahora</em> para recargar las últimas mejoras del sistema sin quedar atrapado en caché antigua.</span>
           </div>
           <div class="banner-item" style="background:var(--rose-soft);border-color:var(--rose-border);">
-            <strong>⏰ / ⚠️ Alertas de Membresía por vencer o expirada</strong>
+            <strong class="icon-inline"><svg class="ico" style="color:var(--rose);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Alertas de Membresía por vencer o expirada</strong>
             <span>Si tu plan está por vencer o expiró, entra a <em>Soporte Central</em> para reportar el pago de renovación y mantener activas tus ventas.</span>
           </div>
         </div>
@@ -1221,12 +1256,12 @@
       <section id="simulador" class="card searchable-section" data-keywords="simulador comandas kanban recibidos cocina camino entregados rechazo motorizado practica demo">
         <div class="sim-toolbar">
           <div>
-            <h2>🧪 Simulador Interactivo de Comandas (Práctica)</h2>
+            <h2 class="icon-inline"><svg class="ico-lg" style="color:var(--brand);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg> Simulador Interactivo de Comandas (Práctica)</h2>
             <p class="lead">Prueba el flujo real de trabajo de cocina y despacho sin afectar pedidos reales.</p>
           </div>
           <div class="sim-buttons">
             <button id="simAddOrderBtn" class="btn-primary" type="button">+ Simular Nuevo Pedido</button>
-            <button id="simRejectBtn" class="btn-ghost" type="button">⚠️ Simular Rechazo de Rider</button>
+            <button id="simRejectBtn" class="btn-ghost" type="button"><svg class="ico" style="color:var(--rose);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Simular Rechazo de Rider</button>
             <button id="simResetBtn" class="btn-ghost" type="button">Reiniciar Demo</button>
           </div>
         </div>
@@ -1244,7 +1279,7 @@
         <div class="kanban-grid">
           <div class="kanban-col">
             <div class="kanban-col-head">
-              <span>📥 1. Recibidos</span>
+              <span class="icon-inline"><svg class="ico" style="color:var(--amber);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg> 1. Recibidos</span>
               <span id="cntReceived" class="pill pill-amber">0</span>
             </div>
             <div id="colReceived" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -1252,7 +1287,7 @@
 
           <div class="kanban-col">
             <div class="kanban-col-head">
-              <span>🍳 2. En Cocina</span>
+              <span class="icon-inline"><svg class="ico" style="color:var(--brand);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg> 2. En Cocina</span>
               <span id="cntKitchen" class="pill pill-brand">0</span>
             </div>
             <div id="colKitchen" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -1260,7 +1295,7 @@
 
           <div class="kanban-col">
             <div class="kanban-col-head">
-              <span>🛵 3. En Camino (<span id="cntDelivered">0</span> entregados)</span>
+              <span class="icon-inline"><svg class="ico" style="color:var(--emerald);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg> 3. En Camino (<span id="cntDelivered">0</span> entregados)</span>
               <span id="cntTransit" class="pill pill-emerald">0</span>
             </div>
             <div id="colTransit" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -1270,21 +1305,21 @@
 
       <!-- 5. GUÍA DE LOS 11 MÓDULOS -->
       <section id="modulos" class="card searchable-section" data-keywords="modulos comandas catalogo sucursales repartidores radar gps equipo usuarios marca moneda valoraciones soporte cupones whatsapp bot">
-        <h2>🧩 Guía Detallada por Módulo del Menú Lateral</h2>
+        <h2 class="icon-inline"><svg class="ico-lg" style="color:var(--brand);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> Guía Detallada por Módulo del Menú Lateral</h2>
         <p class="lead">Haz clic en cualquier módulo para ver exactamente qué puedes hacer y qué botones usar.</p>
 
         <div id="moduleTabs" class="module-tabs" style="margin-top:16px;">
-          <button class="mod-tab active" data-mod="orders" type="button">📋 Comandas</button>
-          <button class="mod-tab" data-mod="products" type="button">🍔 Catálogo &amp; Extras</button>
-          <button class="mod-tab" data-mod="branches" type="button">🏪 Mis Sucursales</button>
-          <button class="mod-tab" data-mod="riders" type="button">🛵 Repartidores</button>
-          <button class="mod-tab" data-mod="gps" type="button">📍 Radar GPS</button>
-          <button class="mod-tab" data-mod="users" type="button">👥 Equipo &amp; Accesos</button>
-          <button class="mod-tab" data-mod="settings" type="button">🎨 Marca &amp; Moneda</button>
-          <button class="mod-tab" data-mod="reviews" type="button">⭐ Valoraciones</button>
-          <button class="mod-tab" data-mod="coupons" type="button">🏷️ Cupones</button>
-          <button class="mod-tab" data-mod="whatsapp" type="button">💬 WhatsApp Bot</button>
-          <button class="mod-tab" data-mod="support" type="button">🎧 Soporte Central</button>
+          <button class="mod-tab active" data-mod="orders" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> Comandas</button>
+          <button class="mod-tab" data-mod="products" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg> Catálogo &amp; Extras</button>
+          <button class="mod-tab" data-mod="branches" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1-5h16l1 5"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/></svg> Mis Sucursales</button>
+          <button class="mod-tab" data-mod="riders" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg> Repartidores</button>
+          <button class="mod-tab" data-mod="gps" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Radar GPS</button>
+          <button class="mod-tab" data-mod="users" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Equipo &amp; Accesos</button>
+          <button class="mod-tab" data-mod="settings" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg> Marca &amp; Moneda</button>
+          <button class="mod-tab" data-mod="reviews" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> Valoraciones</button>
+          <button class="mod-tab" data-mod="coupons" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Cupones</button>
+          <button class="mod-tab" data-mod="whatsapp" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> WhatsApp Bot</button>
+          <button class="mod-tab" data-mod="support" type="button"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg> Soporte Central</button>
         </div>
 
         <!-- Panel 1: Comandas -->
@@ -1432,8 +1467,8 @@
           <h3 style="margin-top:8px;font-size:17px;">Valoraciones de Clientes</h3>
           <div class="module-grid">
             <div class="info-tile">
-              <h4>Calificación ⭐ y Reseñas</h4>
-              <p>Revisa tu puntuación promedio y los comentarios que dejan los compradores después de recibir su pedido para detectar mejoras en empaque, sabor o tiempos.</p>
+              <h4>Calificación y Reseñas</h4>
+              <p>Revisa tu puntuación promedio en estrellas y los comentarios que dejan los compradores después de recibir su pedido para detectar mejoras en empaque, sabor o tiempos.</p>
             </div>
           </div>
         </div>
@@ -1485,7 +1520,7 @@
 
       <!-- 6. PREGUNTAS FRECUENTES -->
       <section id="faq" class="card searchable-section" data-keywords="preguntas frecuentes faq ayuda no aparece tienda tasa bcv pausar pedidos rechazo motorizado excel csv whatsapp bot">
-        <h2>❓ Preguntas Frecuentes y Solución Rápida</h2>
+        <h2 class="icon-inline"><svg class="ico-lg" style="color:var(--brand);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Preguntas Frecuentes y Solución Rápida</h2>
         <p class="lead">Respuestas directas a las dudas más comunes de caja y administración.</p>
 
         <div class="faq-list">
@@ -1560,18 +1595,21 @@
       const themeIcon = document.getElementById('themeIcon');
       const themeLabel = document.getElementById('themeLabel');
 
+      const MOON_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      const SUN_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+
       // Theme persistence (light-first)
       const savedTheme = localStorage.getItem('pidetelo_manual_theme');
       if (savedTheme === 'dark') {
         htmlEl.classList.add('dark');
-        themeIcon.textContent = '☀️';
+        themeIcon.innerHTML = SUN_SVG;
         themeLabel.textContent = 'Claro';
       }
 
       themeToggleBtn.addEventListener('click', () => {
         const isDark = htmlEl.classList.toggle('dark');
         localStorage.setItem('pidetelo_manual_theme', isDark ? 'dark' : 'light');
-        themeIcon.textContent = isDark ? '☀️' : '🌙';
+        themeIcon.innerHTML = isDark ? SUN_SVG : MOON_SVG;
         themeLabel.textContent = isDark ? 'Claro' : 'Oscuro';
       });
 
@@ -1684,7 +1722,7 @@
               ? 'Aceptar → Cocina'
               : order.stage === 'kitchen'
               ? 'Asignar Motorizado → En Camino'
-              : 'Marcar Entregado ✓';
+              : 'Marcar Entregado';
 
           const btnColor =
             order.stage === 'received'
