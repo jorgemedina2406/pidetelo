@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manual Interactivo del Comercio — Pídetelo</title>
+  <meta name="description" content="Guía práctica e interactiva para comercios aliados de Pídetelo: configuración inicial, comandas en vivo, catálogo, tasa BCV, repartidores y WhatsApp Bot." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --brand: #f97316;
+      --brand-dark: #ea580c;
+      --brand-soft: #fff7ed;
+      --brand-border: #fed7aa;
+      --emerald: #10b981;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --rose: #ef4444;
+      --rose-soft: #fef2f2;
+      --rose-border: #fecaca;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08);
+      --radius: 16px;
+    }
+
+    html.dark {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-soft: #1e293b;
+      --border: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #cbd5e1;
+      --text-subtle: #94a3b8;
+      --brand-soft: rgba(249, 115, 22, 0.14);
+      --brand-border: rgba(249, 115, 22, 0.35);
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.35);
+      --rose-soft: rgba(239, 68, 68, 0.14);
+      --rose-border: rgba(239, 68, 68, 0.35);
+      --blue-soft: rgba(37, 99, 235, 0.16);
+      --blue-border: rgba(59, 130, 246, 0.35);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 10px 28px -6px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .logo-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      box-shadow: 0 6px 16px -4px rgba(249, 115, 22, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      min-width: 0;
+    }
+
+    .brand-title strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-title span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--brand-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    html.dark .brand-title span {
+      color: #fb923c;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      justify-content: flex-end;
+      max-width: 640px;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      max-width: 340px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-subtle);
+      pointer-events: none;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 9px 32px 9px 36px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--brand);
+      background: var(--surface);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--text-subtle);
+      cursor: pointer;
+      display: none;
+      font-size: 14px;
+      padding: 2px 6px;
+    }
+
+    .btn-ghost, .btn-primary, .btn-emerald {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--brand);
+      color: var(--brand-dark);
+    }
+
+    .btn-primary {
+      background: var(--brand);
+      color: #fff;
+      box-shadow: 0 4px 12px -2px rgba(249, 115, 22, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: var(--brand-dark);
+    }
+
+    .btn-emerald {
+      background: var(--emerald);
+      color: #fff;
+    }
+
+    .btn-emerald:hover {
+      background: #059669;
+    }
+
+    .btn-ghost:active, .btn-primary:active, .btn-emerald:active {
+      transform: scale(0.97);
+    }
+
+    /* Layout Shell */
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 84px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      max-height: calc(100vh - 104px);
+      overflow-y: auto;
+    }
+
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-subtle);
+      padding: 8px 10px 6px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .nav-link:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .nav-link.active {
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+      font-weight: 700;
+    }
+
+    html.dark .nav-link.active {
+      color: #fb923c;
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      color: var(--text-subtle);
+    }
+
+    .nav-link.active .nav-badge {
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .sidebar-tip {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--emerald-soft);
+      border: 1px solid var(--emerald-border);
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .sidebar-tip strong {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 4px;
+      color: #047857;
+    }
+
+    html.dark .sidebar-tip strong {
+      color: #34d399;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 45;
+    }
+
+    /* Main Content */
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hero-card {
+      background: linear-gradient(135deg, var(--surface) 0%, var(--brand-soft) 100%);
+      border: 1px solid var(--brand-border);
+      padding: 28px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .pill-brand {
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+      border: 1px solid var(--brand-border);
+    }
+
+    html.dark .pill-brand {
+      color: #fb923c;
+    }
+
+    .pill-emerald {
+      background: var(--emerald-soft);
+      color: #047857;
+      border: 1px solid var(--emerald-border);
+    }
+
+    html.dark .pill-emerald {
+      color: #34d399;
+    }
+
+    .pill-amber {
+      background: var(--amber-soft);
+      color: #b45309;
+      border: 1px solid var(--amber-border);
+    }
+
+    html.dark .pill-amber {
+      color: #fbbf24;
+    }
+
+    .pill-rose {
+      background: var(--rose-soft);
+      color: #be123c;
+      border: 1px solid var(--rose-border);
+    }
+
+    html.dark .pill-rose {
+      color: #fda4af;
+    }
+
+    .pill-blue {
+      background: var(--blue-soft);
+      color: #1d4ed8;
+      border: 1px solid var(--blue-border);
+    }
+
+    html.dark .pill-blue {
+      color: #93c5fd;
+    }
+
+    h1 {
+      margin: 12px 0 8px;
+      font-size: clamp(24px, 3.2vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 14px;
+      max-width: 720px;
+    }
+
+    .hero-stats {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 14px;
+    }
+
+    .stat-box strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .stat-box span {
+      font-size: 12px;
+      color: var(--text-subtle);
+    }
+
+    /* Checklist */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 210px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f97316, #10b981);
+      transition: width 0.25s ease;
+    }
+
+    .progress-pct {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .check-item:hover {
+      border-color: var(--brand);
+    }
+
+    .check-item.done {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+    }
+
+    .check-item input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: #10b981;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-item strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .check-item.done strong {
+      text-decoration: line-through;
+      opacity: 0.8;
+    }
+
+    .check-item span {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Simulator */
+    .sim-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .sim-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sim-alert {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-radius: 13px;
+      background: var(--rose-soft);
+      border: 2px solid var(--rose-border);
+      margin-bottom: 14px;
+    }
+
+    .sim-alert.visible {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .kanban-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kanban-col {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .kanban-col-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .order-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .order-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .order-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .order-btn {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: none;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      transition: opacity 0.15s;
+    }
+
+    .order-btn:hover {
+      opacity: 0.92;
+    }
+
+    /* Modules Tabs & Cards */
+    .module-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mod-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .mod-tab:hover {
+      border-color: var(--brand);
+      color: var(--text);
+    }
+
+    .mod-tab.active {
+      background: var(--brand);
+      border-color: var(--brand);
+      color: #fff;
+      box-shadow: 0 4px 12px -2px rgba(249, 115, 22, 0.35);
+    }
+
+    .module-panel {
+      display: none;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .module-panel.active {
+      display: block;
+    }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .info-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .info-tile h4 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .info-tile p, .info-tile ul {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .info-tile ul {
+      padding-left: 16px;
+    }
+
+    .info-tile li + li {
+      margin-top: 4px;
+    }
+
+    /* Header controls preview */
+    .controls-preview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .control-card {
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 16px;
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 800;
+      width: fit-content;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    /* Alerts & Banners Reference */
+    .banner-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .banner-item {
+      padding: 14px 16px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .banner-item strong {
+      font-size: 13px;
+    }
+
+    .banner-item span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* FAQ Accordion */
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .faq-item {
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: var(--surface-soft);
+      overflow: hidden;
+    }
+
+    .faq-q {
+      width: 100%;
+      padding: 14px 16px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .faq-a {
+      display: none;
+      padding: 0 16px 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .faq-item.open .faq-a {
+      display: block;
+    }
+
+    .faq-item.open .faq-chevron {
+      transform: rotate(180deg);
+    }
+
+    .faq-chevron {
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+
+    .search-empty {
+      display: none;
+      padding: 20px;
+      border-radius: 14px;
+      border: 1px dashed var(--border);
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .search-empty.visible {
+      display: block;
+    }
+
+    .hidden-by-search {
+      display: none !important;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .mobile-menu-btn {
+        display: inline-flex;
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 280px;
+        max-height: 100vh;
+        z-index: 50;
+        border-radius: 0 16px 16px 0;
+        transform: translateX(-105%);
+        transition: transform 0.22s ease;
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .sidebar-backdrop.open {
+        display: block;
+      }
+
+      .kanban-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner {
+        flex-wrap: wrap;
+      }
+
+      .topbar-actions {
+        width: 100%;
+        max-width: none;
+      }
+
+      .search-box {
+        max-width: none;
+      }
+
+      .btn-label-hide-sm {
+        display: none;
+      }
+
+      .card, .hero-card {
+        padding: 18px;
+      }
+    }
+
+    /* Print / PDF */
+    @media print {
+      .topbar, .sidebar, .sidebar-backdrop, .sim-toolbar, .module-tabs, .btn-ghost, .btn-primary, .btn-emerald {
+        display: none !important;
+      }
+
+      .shell {
+        display: block;
+        padding: 0;
+      }
+
+      .card, .module-panel {
+        display: block !important;
+        break-inside: avoid;
+        box-shadow: none !important;
+        border-color: #cbd5e1 !important;
+        margin-bottom: 16px;
+      }
+
+      .faq-a {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-label="Abrir menú">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="logo-badge">P</div>
+        <div class="brand-title">
+          <strong>Pídetelo — Manual del Comercio</strong>
+          <span>Guía Interactiva de Operaciones</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="manualSearch" type="search" placeholder="Buscar: BCV, Pago Móvil, Excel, WhatsApp..." aria-label="Buscar en el manual" />
+          <button id="clearSearchBtn" class="search-clear" type="button" title="Limpiar búsqueda">✕</button>
+        </div>
+
+        <button id="themeToggleBtn" class="btn-ghost" type="button" title="Cambiar tema claro/oscuro">
+          <span id="themeIcon">🌙</span>
+          <span class="btn-label-hide-sm" id="themeLabel">Oscuro</span>
+        </button>
+
+        <button id="printBtn" class="btn-primary" type="button" title="Imprimir o guardar como PDF">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span class="btn-label-hide-sm">Imprimir / PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Navegación del manual">
+      <div class="sidebar-label">Contenido del Manual</div>
+      <nav class="nav-list">
+        <a class="nav-link active" href="#inicio">
+          <span>🏠</span><span>Inicio y Vista General</span>
+        </a>
+        <a class="nav-link" href="#checklist">
+          <span>✅</span><span>Primeros Pasos</span><span id="sideChecklistBadge" class="nav-badge">0/6</span>
+        </a>
+        <a class="nav-link" href="#barra-superior">
+          <span>🎛️</span><span>Barra Superior y Alertas</span>
+        </a>
+        <a class="nav-link" href="#simulador">
+          <span>🧪</span><span>Simulador de Comandas</span><span class="nav-badge">Demo</span>
+        </a>
+        <a class="nav-link" href="#modulos">
+          <span>🧩</span><span>Los 11 Módulos</span><span class="nav-badge">11</span>
+        </a>
+        <a class="nav-link" href="#faq">
+          <span>❓</span><span>Preguntas Frecuentes</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-tip">
+        <strong>💡 Regla de Oro al Iniciar</strong>
+        Configura primero al menos <strong>1 método de pago válido</strong> en <em>Marca &amp; Moneda</em>; sin él, tu tienda no será visible en el catálogo de clientes.
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <div id="searchEmpty" class="search-empty">
+        No encontramos coincidencias para tu búsqueda. Prueba con palabras como <strong>BCV</strong>, <strong>Pago Móvil</strong>, <strong>Excel</strong>, <strong>motorizado</strong> o <strong>WhatsApp</strong>.
+      </div>
+
+      <!-- 1. HERO -->
+      <section id="inicio" class="card hero-card searchable-section" data-keywords="inicio bienvenida comercio panel administracion pidetelo multi sucursal">
+        <span class="pill pill-brand">🏪 Guía Oficial para Comercios Aliados</span>
+        <h1>Bienvenido al Panel de Administración de tu Comercio</h1>
+        <p class="lead">
+          Aquí controlas tus pedidos en vivo, menú, precios en USD y Bolívares (tasa BCV/Paralelo), flota de motorizados, sucursales, cupones y Bot de WhatsApp desde cualquier PC, tablet o teléfono.
+        </p>
+
+        <div class="hero-stats">
+          <div class="stat-box">
+            <strong>⚡ Comandas en Vivo</strong>
+            <span>Recibe alertas sonoras y avanza pedidos de Recibido → Cocina → En Camino.</span>
+          </div>
+          <div class="stat-box">
+            <strong>💱 Tasa BCV / Paralelo</strong>
+            <span>Sincroniza el dólar con un clic y muestra montos exactos en Bs.</span>
+          </div>
+          <div class="stat-box">
+            <strong>🛵 Flota + Red Libre</strong>
+            <span>Usa tus propios motorizados o asigna repartidores verificados de Pídetelo.</span>
+          </div>
+          <div class="stat-box">
+            <strong>🤖 WhatsApp Bot 24/7</strong>
+            <span>Responde clientes automáticamente y toma el control humano cuando quieras.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. CHECKLIST INTERACTIVO -->
+      <section id="checklist" class="card searchable-section" data-keywords="checklist puesta en marcha configuracion inicial pago movil alertas tasa bcv logo catalogo recibir pedidos">
+        <div class="section-head">
+          <div>
+            <h2>✅ Checklist de Puesta en Marcha</h2>
+            <p class="lead">Completa estos 6 pasos antes de abrir tu tienda al público. Tu progreso se guarda automáticamente en este dispositivo.</p>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-track"><div id="checklistBar" class="progress-fill"></div></div>
+            <span id="checklistPct" class="progress-pct">0%</span>
+          </div>
+        </div>
+
+        <div id="checklistGrid" class="checklist-grid">
+          <label class="check-item" data-step="1">
+            <input type="checkbox" />
+            <div>
+              <strong>1. Activar Alertas en PC / Móvil</strong>
+              <span>Haz clic en el botón superior <em>Activar Alertas</em> y concede permisos al navegador para que suene aunque estés en otra pestaña.</span>
+            </div>
+          </label>
+
+          <label class="check-item" data-step="2">
+            <input type="checkbox" />
+            <div>
+              <strong>2. Configurar Métodos de Pago</strong>
+              <span>Ve a <em>Marca &amp; Moneda</em> y activa Pago Móvil (con datos reales), Zelle o Efectivo. Sin esto, la sede no aparece en la app.</span>
+            </div>
+          </label>
+
+          <label class="check-item" data-step="3">
+            <input type="checkbox" />
+            <div>
+              <strong>3. Sincronizar Tasa de Cambio</strong>
+              <span>En <em>Marca &amp; Moneda</em>, pulsa <em>Oficial BCV</em> o <em>Paralelo</em> (o coloca tu tasa) y haz clic en <em>Guardar Cambios</em>.</span>
+            </div>
+          </label>
+
+          <label class="check-item" data-step="4">
+            <input type="checkbox" />
+            <div>
+              <strong>4. Logo, WhatsApp y Tarifas de Delivery</strong>
+              <span>Sube el logotipo de tu marca, registra tu número de WhatsApp para pedidos y define el radio y escalas de envío por km.</span>
+            </div>
+          </label>
+
+          <label class="check-item" data-step="5">
+            <input type="checkbox" />
+            <div>
+              <strong>5. Cargar tu Menú / Catálogo</strong>
+              <span>Agrega productos en <em>Catálogo &amp; Extras</em> o usa el botón verde <em>Importar Excel / CSV</em> para subir decenas de productos de una vez.</span>
+            </div>
+          </label>
+
+          <label class="check-item" data-step="6">
+            <input type="checkbox" />
+            <div>
+              <strong>6. Verificar Estado "Recibiendo Pedidos"</strong>
+              <span>Confirma arriba a la derecha que el botón verde indique <em>Recibiendo Pedidos · Activa</em> (no en <em>Sede Pausada</em>).</span>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <!-- 3. BARRA SUPERIOR Y ALERTAS -->
+      <section id="barra-superior" class="card searchable-section" data-keywords="barra superior header sede principal acceso sede alertas notificaciones pausar tienda banners vencimiento">
+        <h2>🎛️ Controles de la Barra Superior y Alertas del Sistema</h2>
+        <p class="lead">En la parte superior de tu pantalla siempre tendrás estos 3 indicadores rápidos por sucursal:</p>
+
+        <div class="controls-preview">
+          <div class="control-card">
+            <span class="mock-pill">🏪 Mi Sede · <strong>Sede Principal</strong></span>
+            <h3>Indicador de Sede Activa</h3>
+            <p style="margin:0;font-size:12px;color:var(--text-muted);">
+              Muestra si estás operando como <strong>Sede Principal</strong> o con credenciales exclusivas de una sucursal (<strong>Acceso Sede</strong> con candado ámbar).
+            </p>
+          </div>
+
+          <div class="control-card">
+            <span class="mock-pill" style="border-color:var(--brand-border);color:var(--brand-dark);">🔔 Alertas PC/Móvil Activas</span>
+            <h3>Notificaciones de Pedidos</h3>
+            <p style="margin:0;font-size:12px;color:var(--text-muted);">
+              Si aparece en ámbar (<em>Activar Alertas</em>), púlsalo una vez para habilitar notificaciones nativas con sonido en tu computadora o celular.
+            </p>
+          </div>
+
+          <div class="control-card">
+            <span class="mock-pill" style="border-color:var(--emerald-border);color:#047857;">🟢 Recibiendo Pedidos · Activa</span>
+            <h3>Interruptor Abrir / Pausar Sede</h3>
+            <p style="margin:0;font-size:12px;color:var(--text-muted);">
+              ¿Se llenó la cocina o cerraron por hoy? Haz clic aquí para cambiar a <strong>Sede Pausada</strong> al instante y reactívala cuando estés listo.
+            </p>
+          </div>
+        </div>
+
+        <div class="banner-list">
+          <div class="banner-item" style="background:var(--amber-soft);border-color:var(--amber-border);">
+            <strong>⚠️ Alerta: "Métodos de pago no configurados o incompletos"</strong>
+            <span>Tu sucursal permanecerá oculta en el catálogo hasta que configures al menos un método de pago válido en <em>Marca &amp; Moneda</em>.</span>
+          </div>
+          <div class="banner-item" style="background:var(--blue-soft);border-color:var(--blue-border);">
+            <strong>🔄 Banner Azul: "Nueva versión del panel disponible"</strong>
+            <span>Haz clic en <em>Actualizar ahora</em> para recargar las últimas mejoras del sistema sin quedar atrapado en caché antigua.</span>
+          </div>
+          <div class="banner-item" style="background:var(--rose-soft);border-color:var(--rose-border);">
+            <strong>⏰ / ⚠️ Alertas de Membresía por vencer o expirada</strong>
+            <span>Si tu plan está por vencer o expiró, entra a <em>Soporte Central</em> para reportar el pago de renovación y mantener activas tus ventas.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SIMULADOR INTERACTIVO DE COMANDAS -->
+      <section id="simulador" class="card searchable-section" data-keywords="simulador comandas kanban recibidos cocina camino entregados rechazo motorizado practica demo">
+        <div class="sim-toolbar">
+          <div>
+            <h2>🧪 Simulador Interactivo de Comandas (Práctica)</h2>
+            <p class="lead">Prueba el flujo real de trabajo de cocina y despacho sin afectar pedidos reales.</p>
+          </div>
+          <div class="sim-buttons">
+            <button id="simAddOrderBtn" class="btn-primary" type="button">+ Simular Nuevo Pedido</button>
+            <button id="simRejectBtn" class="btn-ghost" type="button">⚠️ Simular Rechazo de Rider</button>
+            <button id="simResetBtn" class="btn-ghost" type="button">Reiniciar Demo</button>
+          </div>
+        </div>
+
+        <div id="simRejectAlert" class="sim-alert">
+          <div>
+            <strong style="font-size:12px;color:#be123c;text-transform:uppercase;">¡Atención Comercio! Motorizado Rechazó Pedido</strong>
+            <div id="simRejectText" style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+              El pedido fue devuelto a cocina/despacho para que asignes otro repartidor de tu flota o de la Red Libre Pídetelo.
+            </div>
+          </div>
+          <button id="simDismissRejectBtn" class="btn-ghost" type="button">Entendido</button>
+        </div>
+
+        <div class="kanban-grid">
+          <div class="kanban-col">
+            <div class="kanban-col-head">
+              <span>📥 1. Recibidos</span>
+              <span id="cntReceived" class="pill pill-amber">0</span>
+            </div>
+            <div id="colReceived" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div class="kanban-col">
+            <div class="kanban-col-head">
+              <span>🍳 2. En Cocina</span>
+              <span id="cntKitchen" class="pill pill-brand">0</span>
+            </div>
+            <div id="colKitchen" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div class="kanban-col">
+            <div class="kanban-col-head">
+              <span>🛵 3. En Camino (<span id="cntDelivered">0</span> entregados)</span>
+              <span id="cntTransit" class="pill pill-emerald">0</span>
+            </div>
+            <div id="colTransit" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. GUÍA DE LOS 11 MÓDULOS -->
+      <section id="modulos" class="card searchable-section" data-keywords="modulos comandas catalogo sucursales repartidores radar gps equipo usuarios marca moneda valoraciones soporte cupones whatsapp bot">
+        <h2>🧩 Guía Detallada por Módulo del Menú Lateral</h2>
+        <p class="lead">Haz clic en cualquier módulo para ver exactamente qué puedes hacer y qué botones usar.</p>
+
+        <div id="moduleTabs" class="module-tabs" style="margin-top:16px;">
+          <button class="mod-tab active" data-mod="orders" type="button">📋 Comandas</button>
+          <button class="mod-tab" data-mod="products" type="button">🍔 Catálogo &amp; Extras</button>
+          <button class="mod-tab" data-mod="branches" type="button">🏪 Mis Sucursales</button>
+          <button class="mod-tab" data-mod="riders" type="button">🛵 Repartidores</button>
+          <button class="mod-tab" data-mod="gps" type="button">📍 Radar GPS</button>
+          <button class="mod-tab" data-mod="users" type="button">👥 Equipo &amp; Accesos</button>
+          <button class="mod-tab" data-mod="settings" type="button">🎨 Marca &amp; Moneda</button>
+          <button class="mod-tab" data-mod="reviews" type="button">⭐ Valoraciones</button>
+          <button class="mod-tab" data-mod="coupons" type="button">🏷️ Cupones</button>
+          <button class="mod-tab" data-mod="whatsapp" type="button">💬 WhatsApp Bot</button>
+          <button class="mod-tab" data-mod="support" type="button">🎧 Soporte Central</button>
+        </div>
+
+        <!-- Panel 1: Comandas -->
+        <div class="module-panel active" data-mod-panel="orders">
+          <span class="pill pill-brand">Módulo 1 · Operación Diaria</span>
+          <h3 style="margin-top:8px;font-size:17px;">Comandas en Vivo e Historial de Pedidos</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>Sub-pestañas principales</h4>
+              <ul>
+                <li><strong>Comandas en Vivo:</strong> Tablero en tiempo real para aceptar pedidos, pasarlos a cocina y despacharlos con motorizado.</li>
+                <li><strong>Historial de Pedidos:</strong> Registro completo de despachos finalizados y cancelados.</li>
+              </ul>
+            </div>
+            <div class="info-tile">
+              <h4>Origen, Adiciones y Alertas</h4>
+              <ul>
+                <li>Cada tarjeta muestra si el pedido llegó por <strong>App Cliente</strong>, <strong>Web</strong> o <strong>WhatsApp</strong>.</li>
+                <li>Si un cliente agrega productos extra a un pedido activo, verás una <strong>alerta global de adición</strong> en pantalla.</li>
+                <li>Si un motorizado rechaza el envío, aparece una alerta roja para reasignarlo de inmediato.</li>
+              </ul>
+            </div>
+            <div class="info-tile">
+              <h4>Exportar Excel (PRO)</h4>
+              <p>Desde la barra superior de Comandas puedes descargar el reporte en <strong>Excel</strong> de tus ventas y pedidos (disponible en planes con reportes PRO).</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: Catálogo -->
+        <div class="module-panel" data-mod-panel="products">
+          <span class="pill pill-brand">Módulo 2 · Menú e Inventario</span>
+          <h3 style="margin-top:8px;font-size:17px;">Catálogo &amp; Extras</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>Crear y organizar productos</h4>
+              <ul>
+                <li>Usa <strong>Nuevo Producto</strong> para subir foto, nombre, descripción, precio en USD y categoría.</li>
+                <li>Filtra rápidamente por categoría y alterna entre <strong>Vista en Cuadrícula</strong> o <strong>Vista en Lista</strong>.</li>
+              </ul>
+            </div>
+            <div class="info-tile">
+              <h4>Extras / Modificadores</h4>
+              <p>Configura acompañantes, tamaños o adicionales opcionales/obligatorios para aumentar el ticket promedio de cada venta.</p>
+            </div>
+            <div class="info-tile">
+              <h4>Importar Excel / CSV</h4>
+              <p>¿Tienes un menú largo? Usa el botón verde <strong>Importar Excel / CSV</strong> para cargar o actualizar decenas de productos en segundos.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: Sucursales -->
+        <div class="module-panel" data-mod-panel="branches">
+          <span class="pill pill-brand">Módulo 3 · Multi-Sede</span>
+          <h3 style="margin-top:8px;font-size:17px;">Mis Sucursales</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>Gestión por sede</h4>
+              <ul>
+                <li>Crea nuevas sucursales con dirección exacta, punto en mapa GPS y horarios de atención propios.</li>
+                <li>Las sedes nuevas muestran un indicador mientras esperan aprobación central.</li>
+              </ul>
+            </div>
+            <div class="info-tile">
+              <h4>Sede Principal vs. Acceso Sede</h4>
+              <p>Si inicias sesión con credenciales exclusivas de una sucursal (<strong>Acceso Sede</strong>), solo verás y operarás esa sede para evitar errores entre locales.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 4: Repartidores -->
+        <div class="module-panel" data-mod-panel="riders">
+          <span class="pill pill-brand">Módulo 4 · Logística y Pagos a Flota</span>
+          <h3 style="margin-top:8px;font-size:17px;">Repartidores (4 Sub-pestañas)</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>1. Flota de la Sede</h4>
+              <p>Registra y administra tus motorizados propios vinculados directamente a tu comercio.</p>
+            </div>
+            <div class="info-tile">
+              <h4>2. Red Libre Pídetelo</h4>
+              <p>Consulta motorizados independientes disponibles cerca de tu sede (solo repartidores con identidad KYC verificada).</p>
+            </div>
+            <div class="info-tile">
+              <h4>3. Reporte de Entregas &amp; 4. Retiros</h4>
+              <ul>
+                <li>Audita entregas completadas por cada repartidor.</li>
+                <li>Aprueba o liquida <strong>Solicitudes de Retiro</strong> según tu <strong>Política de Liquidación</strong>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 5: Radar GPS -->
+        <div class="module-panel" data-mod-panel="gps">
+          <span class="pill pill-emerald">Módulo 5 · Mapa en Vivo</span>
+          <h3 style="margin-top:8px;font-size:17px;">Radar GPS en Vivo</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>Seguimiento en tiempo real</h4>
+              <p>Visualiza en el mapa la ubicación de tus motorizados activos, pedidos en ruta y cercanía a tu tienda para coordinar entregas más rápido.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 6: Equipo -->
+        <div class="module-panel" data-mod-panel="users">
+          <span class="pill pill-brand">Módulo 6 · Control de Personal</span>
+          <h3 style="margin-top:8px;font-size:17px;">Equipo &amp; Accesos</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>Usuarios por rol</h4>
+              <p>Crea cuentas individuales para cajeros, cocina o encargados de sucursal sin tener que compartir tu contraseña de dueño.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 7: Marca & Moneda -->
+        <div class="module-panel" data-mod-panel="settings">
+          <span class="pill pill-brand">Módulo 7 · Configuración Clave por Sucursal</span>
+          <h3 style="margin-top:8px;font-size:17px;">Marca &amp; Moneda</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>Moneda y Tasa de Cambio</h4>
+              <ul>
+                <li>Botón <strong>Oficial BCV</strong> o <strong>Paralelo</strong> para sincronizar el tipo de cambio automáticamente, o ajuste manual.</li>
+                <li>Permite mostrar precios simultáneos en <strong>USD ($)</strong> y <strong>Bolívares (Bs.)</strong>.</li>
+              </ul>
+            </div>
+            <div class="info-tile">
+              <h4>Métodos de Pago Reales</h4>
+              <p>Configura Pago Móvil (banco, cédula/RIF, teléfono), Zelle o Efectivo. <strong>Recuerda pulsar Guardar Cambios arriba a la derecha.</strong></p>
+            </div>
+            <div class="info-tile">
+              <h4>Identidad, WhatsApp y Delivery</h4>
+              <p>Edita logotipo, número de WhatsApp para pedidos, radio máximo de cobertura y tarifas por distancia de cada sede por separado.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 8: Valoraciones -->
+        <div class="module-panel" data-mod-panel="reviews">
+          <span class="pill pill-amber">Módulo 8 · Reputación</span>
+          <h3 style="margin-top:8px;font-size:17px;">Valoraciones de Clientes</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>Calificación ⭐ y Reseñas</h4>
+              <p>Revisa tu puntuación promedio y los comentarios que dejan los compradores después de recibir su pedido para detectar mejoras en empaque, sabor o tiempos.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 9: Cupones -->
+        <div class="module-panel" data-mod-panel="coupons">
+          <span class="pill pill-brand">Módulo 9 · Promociones</span>
+          <h3 style="margin-top:8px;font-size:17px;">Cupones de Oferta</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>Crea códigos promocionales</h4>
+              <p>Define códigos de descuento por porcentaje o monto fijo, vigencia y monto mínimo, y notifica a tus clientes para impulsar ventas en días flojos.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 10: WhatsApp Bot -->
+        <div class="module-panel" data-mod-panel="whatsapp">
+          <span class="pill pill-emerald">Módulo 10 · Plan Comercio Pro y Franquicia</span>
+          <h3 style="margin-top:8px;font-size:17px;">Central de WhatsApp &amp; Bot Inteligente</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>Vincular QR &amp; Configuración</h4>
+              <p>Escanea el código QR desde tu WhatsApp Business o personal para conectar la línea de tu tienda.</p>
+            </div>
+            <div class="info-tile">
+              <h4>Respuestas Automáticas 24/7</h4>
+              <p>Cuando un cliente escribe, el bot responde al instante enviando tu link directo de catálogo web y la invitación a la app móvil.</p>
+            </div>
+            <div class="info-tile">
+              <h4>Chat en Vivo (Operador Humano)</h4>
+              <p>Desde la pestaña <strong>Chat en Vivo</strong> puedes pausar el bot en una conversación específica y responder tú mismo como operador humano.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 11: Soporte -->
+        <div class="module-panel" data-mod-panel="support">
+          <span class="pill pill-blue">Módulo 11 · Ayuda y Suscripción</span>
+          <h3 style="margin-top:8px;font-size:17px;">Soporte Central &amp; Membresía</h3>
+          <div class="module-grid">
+            <div class="info-tile">
+              <h4>Mesa de Ayuda y Renovación</h4>
+              <p>Comunícate directamente con el equipo de Pídetelo para resolver incidencias técnicas o reportar el pago de renovación de tu plan mensual.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. PREGUNTAS FRECUENTES -->
+      <section id="faq" class="card searchable-section" data-keywords="preguntas frecuentes faq ayuda no aparece tienda tasa bcv pausar pedidos rechazo motorizado excel csv whatsapp bot">
+        <h2>❓ Preguntas Frecuentes y Solución Rápida</h2>
+        <p class="lead">Respuestas directas a las dudas más comunes de caja y administración.</p>
+
+        <div class="faq-list">
+          <div class="faq-item open">
+            <button class="faq-q" type="button">
+              <span>¿Por qué mi comercio no aparece en el catálogo de la app de clientes?</span>
+              <span class="faq-chevron">▾</span>
+            </button>
+            <div class="faq-a">
+              Revisa dos cosas: (1) Que tengas al menos un <strong>método de pago válido</strong> configurado y guardado en <em>Marca &amp; Moneda</em> (por ejemplo Pago Móvil con datos reales), y (2) Que el botón superior derecho esté en verde diciendo <strong>Recibiendo Pedidos · Activa</strong> (no en <em>Sede Pausada</em>).
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" type="button">
+              <span>¿Cómo actualizo la tasa del dólar (BCV o Paralelo)?</span>
+              <span class="faq-chevron">▾</span>
+            </button>
+            <div class="faq-a">
+              Entra a <strong>Marca &amp; Moneda</strong>, selecciona la sucursal si tienes varias, haz clic en el botón <strong>Oficial BCV</strong> (o <strong>Paralelo</strong>) para traer la tasa del día automáticamente, y luego presiona <strong>Guardar Cambios</strong> arriba a la derecha.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" type="button">
+              <span>¿Cómo pauso la recepción de pedidos temporalmente si la cocina está saturada?</span>
+              <span class="faq-chevron">▾</span>
+            </button>
+            <div class="faq-a">
+              En la barra superior derecha, haz clic en el botón verde <strong>Recibiendo Pedidos</strong>. Cambiará inmediatamente a <strong>Sede Pausada</strong> sin cerrar tu sesión. Cuando puedas volver a recibir comandas, vuelve a hacer clic para reactivarla.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" type="button">
+              <span>¿Qué hago si un motorizado rechaza un pedido?</span>
+              <span class="faq-chevron">▾</span>
+            </button>
+            <div class="faq-a">
+              Verás una alerta roja destacada en <em>Comandas en Vivo</em> indicando qué pedido fue rechazado. Abre el pedido y asígnalo a otro repartidor de tu <strong>Flota de la Sede</strong> o de la <strong>Red Libre Pídetelo</strong>.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" type="button">
+              <span>¿Cómo subo muchos productos rápidamente sin cargar uno por uno?</span>
+              <span class="faq-chevron">▾</span>
+            </button>
+            <div class="faq-a">
+              Ve a <strong>Catálogo &amp; Extras</strong> y haz clic en el botón verde <strong>Importar Excel / CSV</strong>. Desde ahí puedes subir tu listado masivo de productos en segundos.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button class="faq-q" type="button">
+              <span>Si tengo el Bot de WhatsApp activo, ¿puedo responder manualmente a un cliente?</span>
+              <span class="faq-chevron">▾</span>
+            </button>
+            <div class="faq-a">
+              Sí. Entra a <strong>WhatsApp Bot → Chat en Vivo</strong>, selecciona la conversación del cliente y pausa el bot en ese chat para escribir tú mismo como operador humano.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const htmlEl = document.documentElement;
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const themeIcon = document.getElementById('themeIcon');
+      const themeLabel = document.getElementById('themeLabel');
+
+      // Theme persistence (light-first)
+      const savedTheme = localStorage.getItem('pidetelo_manual_theme');
+      if (savedTheme === 'dark') {
+        htmlEl.classList.add('dark');
+        themeIcon.textContent = '☀️';
+        themeLabel.textContent = 'Claro';
+      }
+
+      themeToggleBtn.addEventListener('click', () => {
+        const isDark = htmlEl.classList.toggle('dark');
+        localStorage.setItem('pidetelo_manual_theme', isDark ? 'dark' : 'light');
+        themeIcon.textContent = isDark ? '☀️' : '🌙';
+        themeLabel.textContent = isDark ? 'Claro' : 'Oscuro';
+      });
+
+      // Print / PDF
+      document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+      // Mobile sidebar drawer
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+
+      function closeDrawer() {
+        sidebar.classList.remove('open');
+        backdrop.classList.remove('open');
+      }
+
+      mobileMenuBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('open');
+        backdrop.classList.toggle('open');
+      });
+
+      backdrop.addEventListener('click', closeDrawer);
+
+      document.querySelectorAll('.nav-link').forEach((link) => {
+        link.addEventListener('click', () => {
+          document.querySelectorAll('.nav-link').forEach((l) => l.classList.remove('active'));
+          link.classList.add('active');
+          closeDrawer();
+        });
+      });
+
+      // Checklist persistence
+      const CHECK_KEY = 'pidetelo_manual_checklist_v1';
+      let checkedSteps = {};
+      try {
+        checkedSteps = JSON.parse(localStorage.getItem(CHECK_KEY) || '{}');
+      } catch (e) {
+        checkedSteps = {};
+      }
+
+      const checkItems = Array.from(document.querySelectorAll('#checklistGrid .check-item'));
+      const checklistBar = document.getElementById('checklistBar');
+      const checklistPct = document.getElementById('checklistPct');
+      const sideChecklistBadge = document.getElementById('sideChecklistBadge');
+
+      function updateChecklistUI() {
+        let done = 0;
+        checkItems.forEach((item) => {
+          const step = item.dataset.step;
+          const cb = item.querySelector('input[type="checkbox"]');
+          const isDone = Boolean(checkedSteps[step]);
+          cb.checked = isDone;
+          item.classList.toggle('done', isDone);
+          if (isDone) done++;
+        });
+        const pct = Math.round((done / checkItems.length) * 100);
+        checklistBar.style.width = pct + '%';
+        checklistPct.textContent = pct + '%';
+        sideChecklistBadge.textContent = done + '/' + checkItems.length;
+      }
+
+      checkItems.forEach((item) => {
+        const cb = item.querySelector('input[type="checkbox"]');
+        cb.addEventListener('change', () => {
+          checkedSteps[item.dataset.step] = cb.checked;
+          localStorage.setItem(CHECK_KEY, JSON.stringify(checkedSteps));
+          updateChecklistUI();
+        });
+      });
+
+      updateChecklistUI();
+
+      // Simulator state
+      let nextOrderNum = 1043;
+      let deliveredCount = 12;
+      let simOrders = [
+        { id: 1041, customer: 'Carlos Pérez', items: '2x Burger Doble + 1x Malta', total: '$16.50', source: 'App Cliente', stage: 'received' },
+        { id: 1042, customer: 'María Gómez', items: '1x Pizza Familiar Margarita', total: '$14.00', source: 'WhatsApp', stage: 'kitchen' }
+      ];
+
+      const colReceived = document.getElementById('colReceived');
+      const colKitchen = document.getElementById('colKitchen');
+      const colTransit = document.getElementById('colTransit');
+      const cntReceived = document.getElementById('cntReceived');
+      const cntKitchen = document.getElementById('cntKitchen');
+      const cntTransit = document.getElementById('cntTransit');
+      const cntDelivered = document.getElementById('cntDelivered');
+      const simRejectAlert = document.getElementById('simRejectAlert');
+
+      function renderSimulator() {
+        colReceived.innerHTML = '';
+        colKitchen.innerHTML = '';
+        colTransit.innerHTML = '';
+
+        const rec = simOrders.filter((o) => o.stage === 'received');
+        const kit = simOrders.filter((o) => o.stage === 'kitchen');
+        const trn = simOrders.filter((o) => o.stage === 'transit');
+
+        cntReceived.textContent = rec.length;
+        cntKitchen.textContent = kit.length;
+        cntTransit.textContent = trn.length;
+        cntDelivered.textContent = deliveredCount;
+
+        simOrders.forEach((order) => {
+          const card = document.createElement('div');
+          card.className = 'order-card';
+
+          const actionLabel =
+            order.stage === 'received'
+              ? 'Aceptar → Cocina'
+              : order.stage === 'kitchen'
+              ? 'Asignar Motorizado → En Camino'
+              : 'Marcar Entregado ✓';
+
+          const btnColor =
+            order.stage === 'received'
+              ? '#f97316'
+              : order.stage === 'kitchen'
+              ? '#2563eb'
+              : '#10b981';
+
+          card.innerHTML = `
+            <div class="order-top">
+              <span>#${order.id} · ${order.customer}</span>
+              <span style="color:#047857;">${order.total}</span>
+            </div>
+            <div class="order-meta">${order.items}</div>
+            <div class="order-meta">Origen: <strong>${order.source}</strong></div>
+            <button class="order-btn" type="button" style="background:${btnColor};">${actionLabel}</button>
+          `;
+
+          card.querySelector('.order-btn').addEventListener('click', () => {
+            if (order.stage === 'received') {
+              order.stage = 'kitchen';
+            } else if (order.stage === 'kitchen') {
+              order.stage = 'transit';
+            } else {
+              simOrders = simOrders.filter((o) => o.id !== order.id);
+              deliveredCount++;
+            }
+            renderSimulator();
+          });
+
+          if (order.stage === 'received') colReceived.appendChild(card);
+          else if (order.stage === 'kitchen') colKitchen.appendChild(card);
+          else colTransit.appendChild(card);
+        });
+      }
+
+      document.getElementById('simAddOrderBtn').addEventListener('click', () => {
+        const samples = [
+          { customer: 'Luis Rojas', items: '3x Pepitos Mixtos + Refresco 1.5L', total: '$21.00', source: 'Web' },
+          { customer: 'Ana Silva', items: '1x Combo Sushi 24 pzs', total: '$19.50', source: 'App Cliente' },
+          { customer: 'José Díaz', items: '4x Empanadas + 2x Jugos', total: '$9.00', source: 'WhatsApp' }
+        ];
+        const pick = samples[nextOrderNum % samples.length];
+        simOrders.unshift({ id: nextOrderNum++, ...pick, stage: 'received' });
+        renderSimulator();
+      });
+
+      document.getElementById('simRejectBtn').addEventListener('click', () => {
+        simRejectAlert.classList.add('visible');
+        const inTransit = simOrders.find((o) => o.stage === 'transit');
+        if (inTransit) {
+          inTransit.stage = 'kitchen';
+          renderSimulator();
+        }
+      });
+
+      document.getElementById('simDismissRejectBtn').addEventListener('click', () => {
+        simRejectAlert.classList.remove('visible');
+      });
+
+      document.getElementById('simResetBtn').addEventListener('click', () => {
+        nextOrderNum = 1043;
+        deliveredCount = 12;
+        simRejectAlert.classList.remove('visible');
+        simOrders = [
+          { id: 1041, customer: 'Carlos Pérez', items: '2x Burger Doble + 1x Malta', total: '$16.50', source: 'App Cliente', stage: 'received' },
+          { id: 1042, customer: 'María Gómez', items: '1x Pizza Familiar Margarita', total: '$14.00', source: 'WhatsApp', stage: 'kitchen' }
+        ];
+        renderSimulator();
+      });
+
+      renderSimulator();
+
+      // Module tabs
+      const modTabs = Array.from(document.querySelectorAll('#moduleTabs .mod-tab'));
+      const modPanels = Array.from(document.querySelectorAll('[data-mod-panel]'));
+
+      modTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.mod;
+          modTabs.forEach((t) => t.classList.toggle('active', t === tab));
+          modPanels.forEach((p) => p.classList.toggle('active', p.dataset.modPanel === target));
+        });
+      });
+
+      // FAQ accordion
+      document.querySelectorAll('.faq-item .faq-q').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.closest('.faq-item').classList.toggle('open');
+        });
+      });
+
+      // Live search filter across sections & modules
+      const searchInput = document.getElementById('manualSearch');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const searchEmpty = document.getElementById('searchEmpty');
+      const sections = Array.from(document.querySelectorAll('.searchable-section'));
+
+      function applySearch() {
+        const q = searchInput.value.trim().toLowerCase();
+        clearSearchBtn.style.display = q ? 'block' : 'none';
+
+        if (!q) {
+          sections.forEach((s) => s.classList.remove('hidden-by-search'));
+          searchEmpty.classList.remove('visible');
+          return;
+        }
+
+        let visibleCount = 0;
+        sections.forEach((sec) => {
+          const haystack = (sec.textContent + ' ' + (sec.dataset.keywords || '')).toLowerCase();
+          const match = haystack.includes(q);
+          sec.classList.toggle('hidden-by-search', !match);
+          if (match) visibleCount++;
+        });
+
+        // If #modulos matched, auto-activate the first matching module panel
+        const modSection = document.getElementById('modulos');
+        if (!modSection.classList.contains('hidden-by-search')) {
+          const matchingPanel = modPanels.find((p) => p.textContent.toLowerCase().includes(q));
+          if (matchingPanel) {
+            const targetMod = matchingPanel.dataset.modPanel;
+            modTabs.forEach((t) => t.classList.toggle('active', t.dataset.mod === targetMod));
+            modPanels.forEach((p) => p.classList.toggle('active', p === matchingPanel));
+          }
+        }
+
+        // If #faq matched, expand matching questions
+        const faqSection = document.getElementById('faq');
+        if (!faqSection.classList.contains('hidden-by-search')) {
+          document.querySelectorAll('.faq-item').forEach((item) => {
+            if (item.textContent.toLowerCase().includes(q)) item.classList.add('open');
+          });
+        }
+
+        searchEmpty.classList.toggle('visible', visibleCount === 0);
+      }
+
+      searchInput.addEventListener('input', applySearch);
+      clearSearchBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        applySearch();
+        searchInput.focus();
+      });
+    })();
+  </script>
+</body>
+</html>
