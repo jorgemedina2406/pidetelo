@@ -1,5 +1,7 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
 import { BannersService, Banner } from './banners.service.js';
+import { JwtAuthGuard, RolesGuard } from '../common/security/auth.guard.js';
+import { Roles } from '../common/security/roles.decorator.js';
 
 @Controller(['api/banners', 'banners'])
 export class BannersController {
@@ -17,16 +19,22 @@ export class BannersController {
   }
 
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   create(@Body() payload: Partial<Banner>): Promise<Banner> {
     return this.bannersService.create(payload);
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   update(@Param('id') id: string, @Body() payload: Partial<Banner>): Promise<Banner> {
     return this.bannersService.update(id, payload);
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   delete(@Param('id') id: string): Promise<{ success: boolean }> {
     return this.bannersService.delete(id).then(success => ({ success }));
   }

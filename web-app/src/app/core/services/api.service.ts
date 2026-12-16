@@ -1584,9 +1584,9 @@ export class ApiService {
     );
   }
 
-  loginStoreUser(email: string, password?: string): Observable<AppUser> {
+  loginStoreUser(email: string, password?: string): Observable<AppUser & { accessToken?: string }> {
     return this.http.post<any>(`${this.baseUrl}/users/login`, { email, password }).pipe(
-      map(row => this.mapStoreUser(row))
+      map(row => ({ ...this.mapStoreUser(row), accessToken: row?.accessToken }))
     );
   }
 

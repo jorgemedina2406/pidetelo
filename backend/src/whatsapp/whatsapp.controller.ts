@@ -1,15 +1,19 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { WhatsAppService } from './whatsapp.service.js';
+import { JwtAuthGuard, RolesGuard } from '../common/security/auth.guard.js';
+import { Roles } from '../common/security/roles.decorator.js';
 
 @Controller('api/whatsapp')
 export class WhatsAppController {
-  constructor(private readonly whatsappService: WhatsAppService) {}
+  constructor(private readonly whatsappService: WhatsAppService) { }
 
   // ==========================================
   // INSTANCIAS & CONEXIÓN
   // ==========================================
 
   @Get('instance/:tenantId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   async getInstance(
     @Param('tenantId') tenantId: string,
     @Query('branchId') branchId?: string,
@@ -18,6 +22,8 @@ export class WhatsAppController {
   }
 
   @Post('instance/:tenantId/connect')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   async connectInstance(
     @Param('tenantId') tenantId: string,
     @Query('branchId') branchId?: string,
@@ -26,6 +32,8 @@ export class WhatsAppController {
   }
 
   @Post('instance/:tenantId/disconnect')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   async disconnectInstance(
     @Param('tenantId') tenantId: string,
     @Query('branchId') branchId?: string,
@@ -34,6 +42,8 @@ export class WhatsAppController {
   }
 
   @Put('instance/:tenantId/settings')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   async updateSettings(
     @Param('tenantId') tenantId: string,
     @Body() settings: { greeting_message?: string; auto_reply_enabled?: boolean; pause_duration_minutes?: number },
@@ -56,16 +66,22 @@ export class WhatsAppController {
   // ==========================================
 
   @Get('conversations/:tenantId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   async getConversations(@Param('tenantId') tenantId: string) {
     return this.whatsappService.getConversations(tenantId);
   }
 
   @Get('conversations/:conversationId/messages')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   async getMessages(@Param('conversationId') conversationId: string) {
     return this.whatsappService.getMessages(conversationId);
   }
 
   @Post('conversations/:conversationId/send')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   async sendMessage(
     @Param('conversationId') conversationId: string,
     @Body('text') text: string,
@@ -74,6 +90,8 @@ export class WhatsAppController {
   }
 
   @Post('conversations/:conversationId/toggle-mode')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   async toggleMode(
     @Param('conversationId') conversationId: string,
     @Body('mode') mode: 'bot' | 'human',
@@ -83,6 +101,8 @@ export class WhatsAppController {
   }
 
   @Post('conversations/:tenantId/resume-all-bots')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   async resumeAllBots(@Param('tenantId') tenantId: string) {
     return this.whatsappService.resumeAllBots(tenantId);
   }

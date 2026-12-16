@@ -4,22 +4,10 @@ import { AppUser, Permission, ROLE_PERMISSIONS_PRESETS, UserRole } from '../mode
 
 export interface AuthState {
   currentUser: AppUser | null;
+  accessToken: string | null;
   isAuthenticated: boolean;
   rolePermissions: Record<UserRole, Permission[]>;
 }
-
-export const DEMO_USERS: Record<string, AppUser> = {
-  superadmin: {
-    id: 'd1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c99',
-    name: 'Jorge Medina',
-    email: 'jorge@pidetelo.com',
-    phone: '+584125163118',
-    role: 'SUPER_ADMIN',
-    permissions: [...ROLE_PERMISSIONS_PRESETS.SUPER_ADMIN],
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    isActive: true
-  }
-};
 
 function getInitialUser(): AppUser | null {
   if (typeof window !== 'undefined') {
@@ -35,11 +23,20 @@ function getInitialUser(): AppUser | null {
   return null;
 }
 
+function getInitialToken(): string | null {
+  if (typeof window !== 'undefined') {
+    return localStorage.getItem('pidetelo_token');
+  }
+  return null;
+}
+
 const initialUser = getInitialUser();
+const initialToken = getInitialToken();
 
 const initialState: AuthState = {
   currentUser: initialUser,
-  isAuthenticated: Boolean(initialUser),
+  accessToken: initialToken,
+  isAuthenticated: Boolean(initialUser && (initialUser.role === 'CUSTOMER' || initialToken)),
   rolePermissions: { ...ROLE_PERMISSIONS_PRESETS }
 };
 
@@ -63,30 +60,27 @@ export const AuthStore = signalStore(
     };
   }),
   withMethods((store) => ({
-    login(user: AppUser): void {
+    login(user: AppUser & { accessToken?: string }, token?: string): void {
+      const resolvedToken = token || user?.accessToken || null;
+      const cleanUser = { ...user } as any;
+      delete cleanUser.accessToken;
+      delete cleanUser.password;
+      delete cleanUser.password_hash;
+
       if (typeof window !== 'undefined') {
-        localStorage.setItem('pidetelo_user', JSON.stringify(user));
-      }
-      patchState(store, { currentUser: user, isAuthenticated: true });
-    },
-
-    loginAsRole(roleKey: 'superadmin'): void {
-      const user = DEMO_USERS[roleKey];
-      if (user) {
-        // Apply current role permissions
-        const perms = store.rolePermissions()[user.role] || user.permissions;
-        const loggedUser = { ...user, permissions: perms };
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('pidetelo_user', JSON.stringify(loggedUser));
+        localStorage.setItem('pidetelo_user', JSON.stringify(cleanUser));
+        if (resolvedToken) {
+          localStorage.setItem('pidetelo_token', resolvedToken);
         }
-        patchState(store, { 
-          currentUser: loggedUser, 
-          isAuthenticated: true 
-        });
       }
+      patchState(store, {
+        currentUser: cleanUser,
+        accessToken: resolvedToken || store.accessToken(),
+        isAuthenticated: true
+      });
     },
 
-    loginAsRider(rider: { id: string; name: string; email?: string; phone?: string; vehiclePlate?: string; vehicleType?: string; vehicleModel?: string; tenantId?: string; nationalId?: string; avatarUrl?: string; paymentAccounts?: any[] }): void {
+    loginAsRider(rider: { id: string; name: string; email?: string; phone?: string; vehiclePlate?: string; vehicleType?: string; vehicleModel?: string; tenantId?: string; nationalId?: string; avatarUrl?: string; paymentAccounts?: any[]; accessToken?: string }, token?: string): void {
       const cleanName = rider.name || 'Repartidor';
       const email = rider.email || `${cleanName.toLowerCase().replace(/[^a-z0-9]/g, '.')}@pidetelo.app`;
       const perms = store.rolePermissions()['RIDER'] || ROLE_PERMISSIONS_PRESETS.RIDER;
@@ -107,10 +101,18 @@ export const AuthStore = signalStore(
         nationalId: rider.nationalId,
         paymentAccounts: rider.paymentAccounts || []
       };
+      const resolvedToken = token || rider.accessToken || null;
       if (typeof window !== 'undefined') {
         localStorage.setItem('pidetelo_user', JSON.stringify(user));
+        if (resolvedToken) {
+          localStorage.setItem('pidetelo_token', resolvedToken);
+        }
       }
-      patchState(store, { currentUser: user, isAuthenticated: true });
+      patchState(store, {
+        currentUser: user,
+        accessToken: resolvedToken || store.accessToken(),
+        isAuthenticated: true
+      });
     },
 
     loginAsCustomer(customer: { id?: string; name: string; email: string; phone?: string }): void {
@@ -132,8 +134,9 @@ export const AuthStore = signalStore(
     logout(): void {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('pidetelo_user');
+        localStorage.removeItem('pidetelo_token');
       }
-      patchState(store, { currentUser: null, isAuthenticated: false });
+      patchState(store, { currentUser: null, accessToken: null, isAuthenticated: false });
     },
 
     hasPermission(permission: Permission): boolean {

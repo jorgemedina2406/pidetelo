@@ -5,6 +5,7 @@ import { PlansService } from '../plans/plans.service.js';
 import { TenantsService } from '../tenants/tenants.service.js';
 import { LoginBruteForceService } from '../common/security/login-brute-force.service.js';
 import { AntiBotService } from '../common/security/anti-bot.service.js';
+import { JwtAuthService } from '../common/security/jwt-auth.service.js';
 import { MemoryTtlCache } from '../common/cache/memory-cache.js';
 
 import { randomUUID, randomBytes } from 'crypto';
@@ -37,6 +38,7 @@ export class RidersService implements OnModuleInit {
     @Optional() @Inject(forwardRef(() => TenantsService)) private tenantsService?: TenantsService,
     @Optional() private bruteForce?: LoginBruteForceService,
     @Optional() private antiBot?: AntiBotService,
+    @Optional() private jwtAuth?: JwtAuthService,
   ) {
     this.loadFromDisk();
   }
@@ -175,7 +177,16 @@ export class RidersService implements OnModuleInit {
         if (this.bruteForce) {
           this.bruteForce.recordSuccessfulLogin(cleanUser);
         }
-        return rider;
+        const accessToken = this.jwtAuth
+          ? this.jwtAuth.signToken({
+              sub: rider.id,
+              email: rider.email || cleanUser,
+              role: 'RIDER',
+              tenantId: rider.tenant_id || null,
+              branchId: rider.branch_id || null,
+            })
+          : undefined;
+        return { ...rider, accessToken };
       }
     }
 
@@ -285,7 +296,16 @@ export class RidersService implements OnModuleInit {
         if (this.bruteForce) {
           this.bruteForce.recordSuccessfulLogin(cleanUser);
         }
-        return restoredRider;
+        const accessToken = this.jwtAuth
+          ? this.jwtAuth.signToken({
+              sub: restoredRider.id,
+              email: restoredRider.email || cleanUser,
+              role: 'RIDER',
+              tenantId: restoredRider.tenant_id || null,
+              branchId: (restoredRider as any).branch_id || null,
+            })
+          : undefined;
+        return { ...restoredRider, accessToken };
       }
     } catch (err) {
       console.warn('[RidersService] Fallback de búsqueda en Supabase:', err);

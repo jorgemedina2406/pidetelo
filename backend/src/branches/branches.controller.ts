@@ -1,6 +1,8 @@
-import { Controller, Get, Post, Patch, Put, Delete, Param, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Put, Delete, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BranchesService } from './branches.service.js';
+import { JwtAuthGuard, RolesGuard } from '../common/security/auth.guard.js';
+import { Roles } from '../common/security/roles.decorator.js';
 
 @ApiTags('Branches')
 @Controller('api')
@@ -17,6 +19,8 @@ export class BranchesController {
   }
 
   @Get('branches/pending')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Obtener sucursales pendientes de aprobación para Super Admin' })
   findPendingBranches() {
     return this.branchesService.findPending();
@@ -38,24 +42,32 @@ export class BranchesController {
   }
 
   @Post('tenants/:companyId/branches')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER')
   @ApiOperation({ summary: 'Registrar una nueva sucursal con coordenadas GPS y Pago Móvil propio' })
   createBranch(@Param('companyId') companyId: string, @Body() branchPayload: any) {
     return this.branchesService.create(companyId, branchPayload);
   }
 
   @Patch('branches/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER')
   @ApiOperation({ summary: 'Actualizar una sucursal existente (coordenadas, dirección, radio, etc.)' })
   updateBranch(@Param('id') id: string, @Body() branchPayload: any) {
     return this.branchesService.update(id, branchPayload);
   }
 
   @Put('branches/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER')
   @ApiOperation({ summary: 'Actualizar una sucursal existente (vía PUT)' })
   putBranch(@Param('id') id: string, @Body() branchPayload: any) {
     return this.branchesService.update(id, branchPayload);
   }
 
   @Delete('branches/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER')
   @ApiOperation({ summary: 'Eliminar una sucursal y todos sus datos asociados (solo Sede Principal / Super Admin)' })
   deleteBranch(
     @Param('id') id: string,
@@ -66,6 +78,8 @@ export class BranchesController {
   }
 
   @Patch('branches/:id/toggle')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER')
   @ApiOperation({ summary: 'Activar o pausar temporalmente una sucursal (Sede Principal o la misma Sucursal)' })
   toggleBranchStatus(
     @Param('id') id: string,
@@ -77,12 +91,16 @@ export class BranchesController {
   }
 
   @Patch('branches/:id/approve')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Aprobar una sucursal (Super Admin)' })
   approveBranch(@Param('id') id: string, @Body() body: { approvedBy?: string }) {
     return this.branchesService.approve(id, body?.approvedBy);
   }
 
   @Patch('branches/:id/reject')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Rechazar una sucursal con motivo (Super Admin)' })
   rejectBranch(@Param('id') id: string, @Body() body: { reason?: string }) {
     return this.branchesService.reject(id, body?.reason);

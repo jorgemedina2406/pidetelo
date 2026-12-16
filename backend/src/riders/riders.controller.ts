@@ -1,6 +1,8 @@
-import { Controller, Get, Post, Delete, Param, Body, Query, Req } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Body, Query, Req, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { RidersService } from './riders.service.js';
+import { JwtAuthGuard, RolesGuard } from '../common/security/auth.guard.js';
+import { Roles } from '../common/security/roles.decorator.js';
 
 @ApiTags('Riders & GPS Telemetry')
 @Controller('api/riders')
@@ -19,12 +21,16 @@ export class RidersController {
   }
 
   @Get('sync-profiles')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Sincronizar perfiles de usuario con rol RIDER a la tabla riders' })
   syncProfilesGet() {
     return this.ridersService.syncProfilesRiders();
   }
 
   @Post('sync-profiles')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Sincronizar perfiles de usuario con rol RIDER a la tabla riders' })
   syncProfilesPost() {
     return this.ridersService.syncProfilesRiders();
@@ -86,6 +92,8 @@ export class RidersController {
   }
 
   @Post(':id/verify-certification')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Aprobar o rechazar certificación de documentos de un motorizado por parte del Super Admin' })
   verifyCertification(
     @Param('id') id: string,
@@ -104,6 +112,8 @@ export class RidersController {
   }
 
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   @ApiOperation({ summary: 'Registrar nuevo repartidor con credenciales' })
   create(
     @Body()
@@ -141,6 +151,8 @@ export class RidersController {
   }
 
   @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_DISPATCH')
   @ApiOperation({ summary: 'Eliminar repartidor de la sucursal' })
   delete(
     @Param('id') id: string,

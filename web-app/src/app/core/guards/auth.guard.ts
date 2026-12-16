@@ -12,7 +12,7 @@ export const superAdminGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   const user = auth.currentUser();
-  if (!auth.isAuthenticated() || !user) {
+  if (!auth.isAuthenticated() || !auth.accessToken() || !user) {
     return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
 
@@ -42,7 +42,7 @@ export const merchantAdminGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   const user = auth.currentUser();
-  if (!auth.isAuthenticated() || !user) {
+  if (!auth.isAuthenticated() || !auth.accessToken() || !user) {
     return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
 
@@ -78,7 +78,7 @@ export const riderGuard: CanActivateFn = (route, state) => {
   const router = inject(Router);
 
   const user = auth.currentUser();
-  if (!auth.isAuthenticated() || !user) {
+  if (!auth.isAuthenticated() || !auth.accessToken() || !user) {
     return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
 
@@ -108,12 +108,8 @@ export const guestGuard: CanActivateFn = () => {
   const auth = inject(AuthStore);
   const router = inject(Router);
 
-  if (!auth.isAuthenticated()) {
-    return true;
-  }
-
   const user = auth.currentUser();
-  if (!user) {
+  if (!auth.isAuthenticated() || !user || (user.role !== 'CUSTOMER' && !auth.accessToken())) {
     return true;
   }
 

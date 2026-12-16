@@ -125,35 +125,7 @@ export class LoginComponent {
         return;
       }
 
-      // 1. Verificación prioritaria de cuenta oficial SuperAdmin (jorge@pidetelo.com)
-      if (emailTrim === 'jorge@pidetelo.com') {
-        // Intentar validar contraseña con el backend local primero si responde rápido
-        try {
-          const storeUser = await firstValueFrom(
-            this.api.loginStoreUser(emailTrim, passTrim).pipe(timeout(1500))
-          );
-          if (storeUser) {
-            this.auth.login(storeUser);
-            this.redirectByRole('SUPER_ADMIN');
-            return;
-          }
-        } catch (suErr: any) {
-          if (suErr.status === 401 || suErr.error?.message === 'Contraseña incorrecta') {
-            throw new Error('Contraseña incorrecta para SuperAdmin.');
-          }
-        }
-
-        // Validación de respaldo directo
-        if (passTrim !== '123456') {
-          throw new Error('Contraseña incorrecta para SuperAdmin.');
-        }
-
-        this.auth.loginAsRole('superadmin');
-        this.redirectByRole('SUPER_ADMIN');
-        return;
-      }
-
-      // 2. Intentar autenticar como dueño / colaborador del comercio (Backend API)
+      // 1. Autenticar como dueño / colaborador / SuperAdmin (Backend API con JWT)
       try {
         const storeUser = await firstValueFrom(
           this.api.loginStoreUser(emailTrim, passTrim).pipe(timeout(2500))
@@ -164,12 +136,12 @@ export class LoginComponent {
           return;
         }
       } catch (storeErr: any) {
-        if (storeErr.status === 401 || storeErr.error?.message === 'Contraseña incorrecta' || storeErr.message?.includes('Contraseña incorrecta')) {
-          throw new Error('Contraseña incorrecta para esta cuenta.');
-        }
         const msg = storeErr.error?.message || storeErr.message || '';
-        if (msg.includes('desactivad') || msg.includes('pausado') || msg.includes('bloqueado') || msg.includes('inactiv')) {
+        if (msg.includes('desactivad') || msg.includes('pausado') || msg.includes('bloqueado') || msg.includes('inactiv') || msg.includes('intento')) {
           throw new Error(msg);
+        }
+        if (storeErr.status === 401 || storeErr.error?.message === 'Contraseña incorrecta' || storeErr.message?.includes('Contraseña incorrecta')) {
+          throw new Error(msg || 'Contraseña incorrecta para esta cuenta.');
         }
       }
 
@@ -190,7 +162,8 @@ export class LoginComponent {
             tenantId: rider.tenant_id,
             nationalId: rider.national_id || rider.nationalId,
             avatarUrl: rider.avatar_url || rider.avatarUrl,
-            paymentAccounts: rider.payment_accounts || rider.paymentAccounts
+            paymentAccounts: rider.payment_accounts || rider.paymentAccounts,
+            accessToken: rider.accessToken
           });
           this.redirectByRole('RIDER');
           return;
@@ -198,40 +171,6 @@ export class LoginComponent {
       } catch (riderErr: any) {
         if (riderErr.status === 401 && riderErr.error?.message === 'Contraseña incorrecta') {
           throw new Error('Contraseña incorrecta para esta cuenta de repartidor.');
-        }
-      }
-
-      // 3.1 Respaldo local de motorizados registrados en navegador
-      if (typeof window !== 'undefined') {
-        try {
-          const localRiders = JSON.parse(localStorage.getItem('pidetelo_riders_auth') || '[]');
-          const matched = localRiders.find((r: any) => 
-            (r.email && r.email.toLowerCase() === emailTrim) ||
-            (r.name && r.name.toLowerCase().trim() === emailTrim) ||
-            (r.phone && r.phone.trim() === emailTrim)
-          );
-          if (matched) {
-            if (matched.password && matched.password !== passTrim) {
-              throw new Error('Contraseña incorrecta para esta cuenta de repartidor.');
-            }
-            this.auth.loginAsRider({
-              id: matched.id || 'rider-local',
-              name: matched.name,
-              email: matched.email || emailTrim,
-              phone: matched.phone,
-              vehiclePlate: matched.vehicle_plate || matched.vehiclePlate,
-              vehicleType: matched.vehicle_type || matched.vehicleType,
-              vehicleModel: matched.vehicle_model || matched.vehicleModel,
-              tenantId: matched.tenant_id,
-              nationalId: matched.national_id || matched.nationalId,
-              avatarUrl: matched.avatar_url || matched.avatarUrl,
-              paymentAccounts: matched.payment_accounts || matched.paymentAccounts
-            });
-            this.redirectByRole('RIDER');
-            return;
-          }
-        } catch (e: any) {
-          if (e.message?.includes('Contraseña incorrecta')) throw e;
         }
       }
 
@@ -247,7 +186,7 @@ export class LoginComponent {
           const user = data.user;
           const profile = await this.supabase.getUserProfile(user.id);
           const role: UserRole = (profile?.role as UserRole) || (user.user_metadata?.['role'] as UserRole) || 'MERCHANT_OWNER';
-          
+
           if (role === 'CUSTOMER' || user.user_metadata?.['is_deleted'] || user.user_metadata?.['role'] === 'DELETED') {
             throw new Error('Esta cuenta no tiene permisos de administración ni de comercio en la plataforma.');
           }
@@ -312,23 +251,23 @@ export class LoginComponent {
             isActive: true
           };
 
-          this.auth.login(appUser);
+          this.auth.login(appUser, data.session?.access_token);
           this.redirectByRole(appUser.role);
           return;
         }
 
         if (error) {
-          const errorMsg = error.message === 'Invalid login credentials' 
-            ? 'La cuenta ingresada no existe o las credenciales son incorrectas.' 
+          const errorMsg = error.message === 'Invalid login credentials'
+            ? 'La cuenta ingresada no existe o las credenciales son incorrectas.'
             : error.message;
           throw new Error(errorMsg || 'La cuenta ingresada no existe o las credenciales son incorrectas.');
         }
       } catch (supaErr: any) {
-        if (supaErr.message?.includes('Contraseña incorrecta') || 
-            supaErr.message?.includes('no tiene permisos') ||
-            supaErr.message?.includes('desactivada') ||
-            supaErr.message?.includes('pausado') ||
-            supaErr.message?.includes('bloqueado')) {
+        if (supaErr.message?.includes('Contraseña incorrecta') ||
+          supaErr.message?.includes('no tiene permisos') ||
+          supaErr.message?.includes('desactivada') ||
+          supaErr.message?.includes('pausado') ||
+          supaErr.message?.includes('bloqueado')) {
           throw supaErr;
         }
         if (supaErr.message?.toLowerCase()?.includes('banned') || supaErr.message?.toLowerCase()?.includes('user is banned')) {
@@ -341,7 +280,7 @@ export class LoginComponent {
     } catch (err: any) {
       console.warn('[LoginComponent] Error de autenticación:', err);
       let msg = err.message || 'Error al autenticar. Verifica tu correo y contraseña.';
-      
+
       const isLockedMsg = msg.includes('bloqueada temporalmente') || msg.includes('3 intentos');
       const isAccountInactive = msg.includes('desactivada') || msg.includes('pausado') || msg.includes('no tiene permisos');
 
@@ -395,7 +334,7 @@ export class LoginComponent {
     if (typeof window === 'undefined' || !email) return;
     try {
       localStorage.removeItem('pidetelo_login_lock_' + email.toLowerCase());
-    } catch {}
+    } catch { }
   }
 
   private redirectByRole(role?: string): void {
@@ -421,8 +360,8 @@ export class LoginComponent {
         platform,
         deviceInfo: typeof navigator !== 'undefined' ? navigator.userAgent : 'Web Browser',
         status: 'success'
-      }).subscribe({ error: () => {} });
-    } catch (_) {}
+      }).subscribe({ error: () => { } });
+    } catch (_) { }
 
     const returnUrl = this.route.snapshot.queryParams['returnUrl'];
     if (returnUrl) {

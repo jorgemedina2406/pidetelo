@@ -1,6 +1,8 @@
-import { Controller, Get, Post, Param, Put, Patch, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Param, Put, Patch, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { TenantsService } from './tenants.service.js';
+import { JwtAuthGuard, RolesGuard } from '../common/security/auth.guard.js';
+import { Roles } from '../common/security/roles.decorator.js';
 
 @ApiTags('Tenants')
 @Controller('api/tenants')
@@ -16,12 +18,16 @@ export class TenantsController {
   }
 
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Dar de alta un nuevo comercio y crear su usuario administrador' })
   create(@Body() payload: any) {
     return this.tenantsService.create(payload);
   }
 
   @Get('reviews/all')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Obtener todas las reseñas de todos los comercios para Super Admin' })
   getAllReviews(@Query('tenantId') tenantId?: string) {
     return this.tenantsService.getAllReviews(tenantId);
@@ -40,6 +46,8 @@ export class TenantsController {
 
   @Put(':id')
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER')
   @ApiOperation({ summary: 'Actualizar configuración o perfil del comercio' })
   update(@Param('id') id: string, @Body() updateData: any) {
     return this.tenantsService.update(id, updateData);
@@ -64,12 +72,16 @@ export class TenantsController {
   }
 
   @Put(':id/payout-policy')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER')
   @ApiOperation({ summary: 'Actualizar la política de liquidación y pago a motorizados del comercio' })
   updatePayoutPolicy(@Param('id') id: string, @Body() policy: any) {
     return this.tenantsService.updatePayoutPolicy(id, policy);
   }
 
   @Post(':id/payout-reminder-email')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER')
   @ApiOperation({ summary: 'Enviar recordatorio por correo electrónico con el corte de liquidación de motorizados' })
   sendPayoutReminderEmail(@Param('id') id: string, @Body() summary: any) {
     return this.tenantsService.sendPayoutReminderEmail(id, summary);

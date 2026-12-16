@@ -1,19 +1,32 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query, Headers, Req } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, Query, Headers, Req, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { UsersService, CreateStoreUserDto } from './users.service.js';
+import { JwtAuthGuard, RolesGuard } from '../common/security/auth.guard.js';
+import { Roles } from '../common/security/roles.decorator.js';
 
 @ApiTags('Store Users')
 @Controller('api')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
+  @Get('auth/me')
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Obtener la identidad y rol verificado del token actual' })
+  getMe(@Req() req: any) {
+    return req.user;
+  }
+
   @Get('users')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Obtener todos los usuarios registrados en la plataforma (Super Admin)' })
   findAllGlobal() {
     return this.usersService.findAllPlatformUsers();
   }
 
   @Get('tenants/:tenantId/users')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER', 'MERCHANT_KITCHEN', 'MERCHANT_DISPATCH')
   @ApiOperation({ summary: 'Obtener todos los colaboradores de un comercio (filtrable por branchId)' })
   @ApiQuery({ name: 'branchId', required: false, type: String })
   findAllForTenant(
@@ -24,6 +37,8 @@ export class UsersController {
   }
 
   @Post('tenants/:tenantId/users')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER')
   @ApiOperation({ summary: 'Crear un nuevo colaborador para el comercio y asignarlo a una sucursal' })
   createForTenant(
     @Param('tenantId') tenantId: string,
@@ -33,6 +48,8 @@ export class UsersController {
   }
 
   @Put('tenants/:tenantId/users/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER')
   @ApiOperation({ summary: 'Actualizar rol, sucursal o datos de un colaborador' })
   updateForTenant(
     @Param('tenantId') tenantId: string,
@@ -43,6 +60,8 @@ export class UsersController {
   }
 
   @Delete('tenants/:tenantId/users/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN', 'MERCHANT_OWNER', 'MERCHANT_MANAGER')
   @ApiOperation({ summary: 'Eliminar o dar de baja a un colaborador del comercio' })
   deleteForTenant(
     @Param('tenantId') tenantId: string,
@@ -52,12 +71,16 @@ export class UsersController {
   }
 
   @Delete('users/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Eliminar usuario globalmente de la plataforma (Super Admin)' })
   deletePlatformUser(@Param('id') id: string, @Query('email') email?: string) {
     return this.usersService.deletePlatformUser(id, email);
   }
 
   @Put('users/:id/toggle-active')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   @ApiOperation({ summary: 'Activar o desactivar usuario de la plataforma (Super Admin)' })
   togglePlatformUserActive(
     @Param('id') id: string,

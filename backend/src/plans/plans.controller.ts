@@ -1,5 +1,7 @@
-import { Controller, Get, Post, Put, Param, Body, Query } from '@nestjs/common';
+import { Controller, Get, Post, Put, Param, Body, Query, UseGuards } from '@nestjs/common';
 import { PlansService, PlatformSettings, TenantAddons } from './plans.service.js';
+import { JwtAuthGuard, RolesGuard } from '../common/security/auth.guard.js';
+import { Roles } from '../common/security/roles.decorator.js';
 
 @Controller('api/plans')
 export class PlansController {
@@ -12,6 +14,8 @@ export class PlansController {
 
   // --- Transparencia & Auditoría de Comisiones ---
   @Get('commissions/ledger')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   async getCommissionLedger(@Query('tenantId') tenantId?: string) {
     return this.plansService.getCommissionLedger(tenantId);
   }
@@ -23,6 +27,8 @@ export class PlansController {
   }
 
   @Put('platform-settings')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   async updatePlatformSettings(@Body() body: Partial<PlatformSettings>) {
     return this.plansService.updatePlatformSettings(body);
   }
@@ -34,6 +40,8 @@ export class PlansController {
   }
 
   @Put('tenant/:tenantId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   async assignTenantPlan(
     @Param('tenantId') tenantId: string,
     @Body('planCode') planCode: string,
@@ -48,6 +56,8 @@ export class PlansController {
   }
 
   @Put('tenant/:tenantId/addons')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SUPER_ADMIN')
   async updateTenantAddons(
     @Param('tenantId') tenantId: string,
     @Body() body: Partial<TenantAddons>,

@@ -3,6 +3,7 @@ import { SupabaseService } from '../supabase/supabase.service.js';
 import { PlansService } from '../plans/plans.service.js';
 import { LoginBruteForceService } from '../common/security/login-brute-force.service.js';
 import { AntiBotService } from '../common/security/anti-bot.service.js';
+import { JwtAuthService } from '../common/security/jwt-auth.service.js';
 import { randomUUID } from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -28,6 +29,7 @@ export class UsersService {
     private plansService: PlansService,
     @Optional() private bruteForce?: LoginBruteForceService,
     @Optional() private antiBot?: AntiBotService,
+    @Optional() private jwtAuth?: JwtAuthService,
   ) {
     this.loadFromDisk();
   }
@@ -960,7 +962,14 @@ export class UsersService {
     }
 
     const expectedPass = user.password || user.password_hash || '123456';
-    if (!password || expectedPass !== password) {
+    let passwordValid = Boolean(password && expectedPass === password);
+    if (!passwordValid && password) {
+      const supaAuth = await this.supabase.verifyUserCredentials(cleanEmail, password);
+      if (supaAuth) {
+        passwordValid = true;
+      }
+    }
+    if (!passwordValid) {
       if (this.bruteForce) {
         const warning = this.bruteForce.recordFailedAttempt(cleanEmail);
         throw new UnauthorizedException(warning);
@@ -972,7 +981,17 @@ export class UsersService {
       this.bruteForce.recordSuccessfulLogin(cleanEmail);
     }
 
-    return user;
+    const accessToken = this.jwtAuth
+      ? this.jwtAuth.signToken({
+          sub: user.id,
+          email: user.email || cleanEmail,
+          role: user.role || 'MERCHANT_OWNER',
+          tenantId: user.tenant_id || user.tenantId || null,
+          branchId: user.branch_id || user.branchId || null,
+        })
+      : undefined;
+
+    return { ...user, accessToken };
   }
 
   getRegistrationChallenge() {
